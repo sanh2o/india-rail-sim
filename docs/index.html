@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}</style>
+<title>IndiaRailCOO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a one-screen control desk. Clock and transport on top, KPI strip, then the map with the working panel beside it.
+   Motif: the yellow-and-black station name board. Yellow is only ever a fill behind black text. */
+:root{
+  --bg:#ECEFEA; --panel:#FAFBF8; --panel2:#F1F3EE; --ink:#15202B; --muted:#55626E; --line:#D3D9D1;
+  --sea:#D5E1E8; --land:#F7F6F0; --coast:#9FB0BA; --stateline:#C3C8BC; --statelabel:#8A9488;
+  --rail:#27333F; --rail-dim:#8D98A2; --board:#F6C400; --board-ink:#141414; --accent:#0B5CAD; --accent-ink:#FFFFFF;
+  --good:#16794F; --warn:#A8690A; --bad:#C23420; --wdfc:#C2410C; --edfc:#6D28D9;
+  --t-prem:#D1345B; --t-exp:#1D6FD6; --t-pas:#0B8F6C; --t-sub:#008FB0; --t-frt:#7A5200; --t-spl:#7B2FF7;
+  --d0:#0B8F6C; --d1:#C99700; --d2:#E0701A; --d3:#C23420;
+  --u0:#7FB7C9; --u1:#3F8FA8; --u2:#C99700; --u3:#E0701A; --u4:#B3201A;
+  --v0:#B9A7E8; --v1:#8F7AD6; --v2:#5E6FD0; --v3:#2F7DC4; --v4:#0E8FA0; --v5:#0B7A4B;
+  --shadow:0 1px 2px rgba(20,30,40,.08),0 6px 20px rgba(20,30,40,.08);
+  --f-ui:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif; --f-disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0B1118; --panel:#121A23; --panel2:#18222D; --ink:#E7EDF2; --muted:#94A2AE; --line:#273441;
+  --sea:#070B10; --land:#1A2430; --coast:#465868; --stateline:#2C3A47; --statelabel:#5D6C79;
+  --rail:#C4CFD9; --rail-dim:#63717E; --board:#F6C400; --board-ink:#141414; --accent:#6CB4FF; --accent-ink:#06121E;
+  --good:#3CCB95; --warn:#F0B429; --bad:#FF6B5B; --wdfc:#FF8A4C; --edfc:#B197FC;
+  --t-prem:#FF6B8B; --t-exp:#6CB4FF; --t-pas:#4ADE9F; --t-sub:#5FE0F5; --t-frt:#F2B84B; --t-spl:#C9A6FF;
+  --d0:#4ADE9F; --d1:#F0D24A; --d2:#FF9A4A; --d3:#FF6B5B;
+  --u0:#2E5E70; --u1:#4F9DB8; --u2:#F0D24A; --u3:#FF9A4A; --u4:#FF5A4A;
+  --v0:#6B5CA8; --v1:#8F7AD6; --v2:#7C8CF0; --v3:#5AA9F0; --v4:#3CC9D8; --v5:#4ADE9F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0B1118; --panel:#121A23; --panel2:#18222D; --ink:#E7EDF2; --muted:#94A2AE; --line:#273441;
+  --sea:#070B10; --land:#1A2430; --coast:#465868; --stateline:#2C3A47; --statelabel:#5D6C79;
+  --rail:#C4CFD9; --rail-dim:#63717E; --board:#F6C400; --board-ink:#141414; --accent:#6CB4FF; --accent-ink:#06121E;
+  --good:#3CCB95; --warn:#F0B429; --bad:#FF6B5B; --wdfc:#FF8A4C; --edfc:#B197FC;
+  --t-prem:#FF6B8B; --t-exp:#6CB4FF; --t-pas:#4ADE9F; --t-sub:#5FE0F5; --t-frt:#F2B84B; --t-spl:#C9A6FF;
+  --d0:#4ADE9F; --d1:#F0D24A; --d2:#FF9A4A; --d3:#FF6B5B;
+  --u0:#2E5E70; --u1:#4F9DB8; --u2:#F0D24A; --u3:#FF9A4A; --u4:#FF5A4A;
+  --v0:#6B5CA8; --v1:#8F7AD6; --v2:#7C8CF0; --v3:#5AA9F0; --v4:#3CC9D8; --v5:#4ADE9F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.board{background:var(--board);color:var(--board-ink);font-family:var(--f-disp);font-weight:700;font-size:22px;letter-spacing:.02em;padding:2px 12px 3px;border:2px solid var(--board-ink);border-radius:3px;white-space:nowrap}
+.brand .tag{color:var(--muted);font-size:12.5px;min-width:0}
+.clock{display:flex;align-items:baseline;gap:8px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.clock span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.clock b{font-size:22px;font-weight:600}
+.transport{display:flex;align-items:center;gap:8px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:74px}
+.btn.accent{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 10px;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--board);color:var(--board-ink);font-weight:600}
+.fld{display:flex;align-items:center;gap:6px}
+.fld>span{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;color:var(--muted);font-weight:600}
+select,input[type=text],input[type=number],input[type=time],input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px 8px;min-width:0}
+.kpi .l{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:21px;font-weight:600;line-height:1.15}
+.kpi .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.good .v{color:var(--good)} .kpi.warn .v{color:var(--warn)} .kpi.bad .v{color:var(--bad)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:12px;min-height:0}
+.mapwrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea);min-height:320px;touch-action:none}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cLive{cursor:grab} #cLive.drag{cursor:grabbing}
+.float{position:absolute;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);font-size:12.5px}
+.mapctl{top:10px;left:10px;width:214px;max-width:calc(100% - 70px)}
+.mapctl summary{cursor:pointer;padding:6px 10px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:13px;list-style:none;display:flex;justify-content:space-between}
+.mapctl summary::after{content:'▾';color:var(--muted)} .mapctl details:not([open]) summary::after{content:'▸'}
+.mapctl .in{padding:2px 10px 10px;display:grid;gap:7px}
+.mapctl label.row{display:grid;gap:2px} .mapctl label.row>span{color:var(--muted);font-size:11.5px}
+.mapctl select,.mapctl input[type=search]{width:100%;padding:4px 6px}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer} .chk input{accent-color:var(--accent);margin:0}
+.chks{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.zoom{top:10px;right:10px;display:grid;overflow:hidden}
+.zoom button{border:0;background:none;width:34px;height:32px;cursor:pointer;font-size:17px;border-top:1px solid var(--line)} .zoom button:first-child{border-top:0}
+.legend{left:10px;bottom:26px;max-width:min(300px,calc(100% - 20px));max-height:52%;overflow:auto}
+.legend summary{cursor:pointer;padding:6px 10px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:13px;list-style:none;display:flex;justify-content:space-between;gap:14px}
+.legend summary::after{content:'▾';color:var(--muted)} .legend details:not([open]) summary::after{content:'▸'}
+.legend .lgin{padding:0 10px 8px}
+.legend h4{margin:0 0 5px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;font-weight:600;color:var(--muted)}
+.legend .it{display:flex;align-items:center;gap:7px;padding:1.5px 0;white-space:nowrap}
+.legend .it.clk{cursor:pointer} .legend .it.off{opacity:.35}
+.legend .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.sw{flex:none;width:26px;height:0;border-top:3px solid var(--rail)} .sw.dot{width:10px;height:10px;border:0;border-radius:50%} .sw.sq{width:9px;height:9px;border:0} .sw.dia{width:9px;height:9px;border:0;transform:rotate(45deg)}
+.legend hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.tip{pointer-events:none;padding:4px 8px;font-size:12.5px;white-space:nowrap;z-index:5}
+.banner{left:50%;transform:translateX(-50%);top:10px;padding:6px 12px;max-width:min(520px,calc(100% - 300px));text-align:center}
+.banner b{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em}
+.attrib{position:absolute;right:6px;bottom:4px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);background:color-mix(in srgb,var(--land) 80%,transparent);padding:1px 6px;border-radius:4px;max-width:calc(100% - 12px)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-disp);font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px 8px;cursor:pointer;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--board)}
+.tab{overflow:auto;padding:12px 14px 18px;min-height:0;display:grid;gap:14px;align-content:start}
+.tab h3{margin:0 0 6px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:13.5px;font-weight:600;color:var(--muted)}
+.tab p{margin:0}
+.muted{color:var(--muted)} .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;padding:3px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:3px 5px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12px}
+table.t th:first-child,table.t td:first-child{text-align:left;font-family:var(--f-ui);font-size:12.5px}
+table.t tr.clk{cursor:pointer} table.t tr.clk:hover td{background:var(--panel2)} table.t tr.on td{background:var(--panel2);font-weight:600}
+.zdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:11.5px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)} .pill.n{color:var(--muted)}
+.list{display:grid;gap:0}
+.li{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.li.clk{cursor:pointer} .li.clk:hover{background:var(--panel2)}
+.li .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .r{flex:none;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.log .li{font-size:12.5px;white-space:normal} .log .li .g{white-space:normal} .log .bad{color:var(--bad)} .log .good{color:var(--good)}
+.sboard{background:var(--board);color:var(--board-ink);border:2px solid var(--board-ink);border-radius:4px;padding:6px 12px 7px;text-align:center}
+.sboard .n{font-family:var(--f-disp);font-weight:700;font-size:24px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+.sboard .c{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em}
+.head{display:grid;gap:2px} .head .n{font-family:var(--f-disp);font-weight:700;font-size:21px;line-height:1.15;text-wrap:balance} .head .c{color:var(--muted);font-size:12.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;align-items:center}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12.5px;min-width:0}
+.stepper{display:inline-flex;align-items:center;gap:6px} .stepper button{width:24px;height:24px;border:1px solid var(--line);background:var(--panel2);border-radius:5px;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.acts .lab{flex-basis:100%;font-size:12.5px;color:var(--muted)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.form label{display:grid;gap:2px;min-width:0;position:relative} .form label>span{font-size:11.5px;color:var(--muted)} .form .w2{grid-column:1/-1}
+.form input,.form select{width:100%}
+.ac{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin-top:2px;overflow:hidden}
+.ac div{padding:5px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12.5px} .ac div:hover,.ac div.hi{background:var(--panel2)} .ac small{color:var(--muted);font-family:var(--f-mono)}
+.chips{display:flex;flex-wrap:wrap;gap:6px} .chip{border:1px dashed var(--muted);background:none;border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer;text-align:left} .chip:hover{border-style:solid}
+.slider{display:grid;gap:2px} .slider .top{display:flex;justify-content:space-between;font-size:13px} .slider input{width:100%;accent-color:var(--accent)} .slider small{color:var(--muted)}
+.strip{display:flex;height:16px;border-radius:4px;overflow:hidden;border:1px solid var(--line)} .strip i{display:block;min-width:3px}
+.chk-l{display:grid;gap:8px} .ck{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px} .ck .ic{font-family:var(--f-mono);font-weight:700;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid currentColor}
+.ck.ok .ic{color:var(--good)} .ck.warn .ic{color:var(--warn)} .ck.bad .ic{color:var(--bad)} .ck b{display:block}
+.spark{width:100%;height:84px;display:block}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.guide{font-size:13.5px;max-width:65ch} .guide ol,.guide ul{margin:0;padding-left:20px;display:grid;gap:8px} .guide b{font-weight:600} .guide .try{display:block;color:var(--muted);font-size:12.5px}
+.progress{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;border:1px solid var(--line)} .progress i{display:block;height:100%;background:var(--accent)}
+.toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:6px 12px;z-index:6;max-width:calc(100% - 24px)}
+@media (max-width:1180px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .work{grid-template-columns:minmax(0,1fr) 360px} .brand .tag{display:none} }
+@media (max-width:860px){
+  html,body{height:auto} .app{height:auto;grid-template-rows:none}
+  .work{grid-template-columns:minmax(0,1fr)} .mapwrap{height:68vh;min-height:380px} .panel{min-height:420px} .tab{max-height:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .banner{max-width:calc(100% - 24px);top:auto;bottom:60px} .legend{max-height:34%;font-size:12px}
+  .clock b{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand"><span class="board">IndiaRailCOO</span><span class="tag">Section-level traffic desk for the Indian Railways network</span></div>
+    <div class="clock"><span id="clkDay">Mon · Day 1</span><b id="clkTime">06:00</b></div>
+    <div class="transport">
+      <button class="btn primary" id="btnPlay">Pause</button>
+      <div class="seg" id="speedSeg" role="group" aria-label="Simulated minutes per second">
+        <button data-r="1" aria-pressed="false" title="1 simulated minute per second">1×</button><button data-r="5" aria-pressed="true" title="5 simulated minutes per second">5×</button><button data-r="20" aria-pressed="false" title="20 simulated minutes per second">20×</button><button data-r="90" aria-pressed="false" title="90 simulated minutes per second">90×</button>
+      </div>
+    </div>
+    <label class="fld"><span>Scenario</span><select id="scenario"></select></label>
+    <button class="btn" id="btnReset" title="Restart the current scenario">Restart</button>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Network indicators"></section>
+  <main class="work">
+    <div class="mapwrap" id="mapwrap">
+      <canvas id="cBase"></canvas>
+      <canvas id="cLive" tabindex="0" aria-label="Map of the Indian railway network. Drag to pan, scroll or pinch to zoom, click a train, station or section to inspect it."></canvas>
+      <div class="load" id="loading">Laying track…</div>
+      <div class="float mapctl" id="mapctl">
+        <details open id="layersBox"><summary>Map layers</summary>
+          <div class="in">
+            <label class="row" style="position:relative"><span>Find a station or train</span><input type="search" id="mapSearch" placeholder="e.g. Itarsi, NDLS, 12951" autocomplete="off"></label>
+            <label class="row"><span>Colour lines by</span><select id="lineMode">
+              <option value="tracks">Line type (single, double, multi)</option><option value="zone">Railway zone</option><option value="util">Planned load vs capacity</option><option value="live">Live congestion</option><option value="speed">Speed limit</option><option value="sig">Signalling</option></select></label>
+            <label class="row"><span>Colour trains by</span><select id="trainMode"><option value="type">Service type</option><option value="delay">Delay</option></select></label>
+            <div class="chks">
+              <label class="chk"><input type="checkbox" id="lyPax" checked>Passenger</label>
+              <label class="chk"><input type="checkbox" id="lyFrt" checked>Freight</label>
+              <label class="chk"><input type="checkbox" id="lyStn" checked>Stations</label>
+              <label class="chk"><input type="checkbox" id="lyLab" checked>Labels</label>
+              <label class="chk"><input type="checkbox" id="lyDfc" checked>DFCs</label>
+              <label class="chk"><input type="checkbox" id="lyState" checked>States</label>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="float zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show all of India" title="Show all of India">⤢</button></div>
+      <div class="float banner" id="banner" hidden></div>
+      <div class="float legend" id="legend"></div>
+      <div class="float tip" id="tip" hidden></div>
+      <div class="float toast" id="toast" hidden></div>
+      <div class="attrib">Boundaries as depicted by the Survey of India · Timetable: NTES via community GTFS (github.com/Neo2308/indianrailways-gtfs) · Map data: datameet</div>
+    </div>
+    <aside class="panel">
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="desk" aria-selected="true">Desk</button><button role="tab" data-tab="inspect" aria-selected="false">Inspect</button><button role="tab" data-tab="levers" aria-selected="false">Levers</button><button role="tab" data-tab="planner" aria-selected="false">Planner</button><button role="tab" data-tab="guide" aria-selected="false">Playbook</button>
+      </div>
+      <section class="tab" id="tab-desk"></section>
+      <section class="tab" id="tab-inspect" hidden></section>
+      <section class="tab" id="tab-levers" hidden></section>
+      <section class="tab" id="tab-planner" hidden></section>
+      <section class="tab" id="tab-guide" hidden>
+        <div class="guide">
+          <h3>What you are running</h3>
+          <p>Every dot is a train following the published timetable, block section by block section. A section holds only as many trains as its tracks and signalling allow, a station only as many as it has lines, and a faster train stuck behind a slower one waits until the slower one can be looped. Delays therefore spread the way they do on the real network.</p>
+        </div>
+        <div class="guide">
+          <h3>The chief operating officer's playbook</h3>
+          <ol>
+            <li><b>Separate trains by speed, not by importance.</b> A 60 km/h goods train and a 130 km/h Rajdhani on one track consume several paths between them. That is the whole case for the Dedicated Freight Corridors. <span class="try">Try it: switch off the DFC layer mentally by setting Freight to 300% and watch the Delhi–Howrah and Delhi–Mumbai trunks.</span></li>
+            <li><b>Keep trunk sections isolated.</b> A junction where routes cross on the level couples every line that meets there. Hold trains short of a blocked junction, on loops, instead of letting them queue into it. <span class="try">Try it: run the Itarsi scenario; north–south and east–west traffic seize together.</span></li>
+            <li><b>Respect zone boundaries.</b> Each zone controls its own sections and hands trains over at interchange points (diamonds in the Zone view). A zone that pushes late trains across the boundary exports its problem; regulate at origin and hand over on time. <span class="try">Try it: colour lines by zone, click a zone in the table and compare its on-time figure with its neighbours.</span></li>
+            <li><b>Single line is a different railway.</b> Capacity is set by the longest block between crossing loops. Doubling the worst block does little; double the whole run between junctions. <span class="try">Try it: select a single-line section above 90% load, choose Whole section, add a track.</span></li>
+            <li><b>Signalling is the cheapest capacity.</b> Automatic block lets several trains follow each other between stations. It can nearly double throughput without laying track.</li>
+            <li><b>Terminals choke before lines do.</b> A platform is occupied far longer by a terminating train than by a through one. Push starts and ends out to satellite terminals and keep the central station for through traffic.</li>
+            <li><b>Slack is a tool.</b> The timetable has recovery time before major stations. A late train uses it; an on-time train arrives early and waits. More trains on the same track eat the slack first, then the punctuality.</li>
+            <li><b>Crowding costs minutes.</b> Above 100% load every halt takes longer. Passenger demand at 180% delays trains even on empty track.</li>
+            <li><b>When it goes wrong, shed load early.</b> Regulate freight first, then short-terminate, then cancel. A network at 110% never recovers by itself.</li>
+          </ol>
+        </div>
+        <div class="guide">
+          <h3>Master index: what is real, inferred or modelled</h3>
+          <div style="overflow-x:auto"><table class="t" id="idxTable"><thead><tr><th>Layer</th><th style="text-align:left">Basis</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+          <p class="note" style="margin-top:8px" id="idxNote"></p>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+<script src="india_rail_coo_data.js"></script>
+<script>
+/* IndiaRailCOO core: data decode, routing, section-level traffic simulation, planner. DOM-free. */
+(function (root) {
+'use strict';
+const D = root.IRC_DATA, S = D.st, ED = D.ed;
+const N = S.code.length, E = ED.u.length, NZ = D.zones.length;
+// Station-importance thresholds (halts per day) were tuned on the 2016 timetable, where the 34th-busiest station had 150 halts.
+// HK rescales them to the data loaded: 1 for 2016, below 1 for timetables with real (fewer) days of running.
+const HK = (() => { const hs = Array.from(S.h).sort((a, b) => b - a); return Math.max(0.3, Math.min(1, (hs[33] || 150) / 150)); })();
+const lon = Float64Array.from(S.lon, v => v / 1e4), lat = Float64Array.from(S.lat, v => v / 1e4);
+const mercY = la => -(180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360));
+const X = lon, Y = Float64Array.from(lat, mercY);
+const eu = Int32Array.from(ED.u), ev = Int32Array.from(ED.v), ekind = Uint8Array.from(ED.kind);
+const elen = Float32Array.from(ED.len, v => Math.max(0.3, v / 10));
+const baseTr = Uint8Array.from(ED.tr), baseSg = Uint8Array.from(ED.sg), baseVm = Uint8Array.from(ED.vm), baseCap = Uint8Array.from(S.P);
+const etr = baseTr.slice(), esg = baseSg.slice(), evm = baseVm.slice(), ncap = baseCap.slice();
+const epax = Float32Array.from(ED.pax), efrt = Float32Array.from(ED.frt), ecustom = new Float32Array(E);
+const zoneOf = Uint8Array.from(S.z);
+const R = Math.PI / 180;
+function gc(a, b) {
+  const dla = (lat[b] - lat[a]) * R, dlo = (lon[b] - lon[a]) * R;
+  const h = Math.sin(dla / 2) ** 2 + Math.cos(lat[a] * R) * Math.cos(lat[b] * R) * Math.sin(dlo / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+// adjacency (CSR)
+const deg = new Int32Array(N + 1);
+for (let e = 0; e < E; e++) { deg[eu[e] + 1]++; deg[ev[e] + 1]++; }
+for (let i = 0; i < N; i++) deg[i + 1] += deg[i];
+const adjE = new Int32Array(2 * E), adjN = new Int32Array(2 * E), fill = deg.slice(0, N);
+const emap = new Map();
+for (let e = 0; e < E; e++) {
+  adjE[fill[eu[e]]] = e; adjN[fill[eu[e]]++] = ev[e];
+  adjE[fill[ev[e]]] = e; adjN[fill[ev[e]]++] = eu[e];
+  emap.set(eu[e] * N + ev[e], e * 2); emap.set(ev[e] * N + eu[e], e * 2 + 1);
+}
+const degree = i => deg[i + 1] - deg[i];
+const edgeDir = (u, v) => { const r = emap.get(u * N + v); return r === undefined ? -1 : r; };
+// zone interchange nodes
+const interchange = new Uint8Array(N);
+for (let e = 0; e < E; e++) if (ekind[e] === 0 && zoneOf[eu[e]] !== zoneOf[ev[e]]) { interchange[eu[e]] = 1; interchange[ev[e]] = 1; }
+// fog belt: Indo-Gangetic plain
+const fogEdge = new Uint8Array(E);
+for (let e = 0; e < E; e++) { const a = eu[e]; if (lat[a] > 24.6 && lat[a] < 32.5 && lon[a] > 73.5 && lon[a] < 88.5) fogEdge[e] = 1; }
+
+// ------------------------------------------------------------------ routing (Dijkstra, binary heap)
+const dist = new Float64Array(N), prevE = new Int32Array(N), stamp = new Int32Array(N); let stampNo = 0;
+const heap = []; // [key,node] pairs flattened
+function hpush(k, n) { let i = heap.length; heap.push(k, n); while (i > 0) { const p = ((i / 2 - 1) >> 1) * 2; if (heap[p] <= k) break; heap[i] = heap[p]; heap[i + 1] = heap[p + 1]; i = p; } heap[i] = k; heap[i + 1] = n; }
+function hpop() {
+  const k0 = heap[0], n0 = heap[1], k = heap[heap.length - 2], n = heap[heap.length - 1]; heap.length -= 2;
+  const L = heap.length; if (L) { let i = 0; for (;;) { let c = i * 2 + 2; if (c >= L) break; if (c + 2 < L && heap[c + 2] < heap[c]) c += 2; if (heap[c] >= k) break; heap[i] = heap[c]; heap[i + 1] = heap[c + 1]; i = c; } heap[i] = k; heap[i + 1] = n; }
+  hpopKey = k0; return n0;
+}
+let hpopKey = 0;
+/** weight(e) -> cost or Infinity. Returns {nodes, eds (e*2+dir), cost} or null. If dst<0, fills dist for all (returns null). */
+function route(src, dst, weight, maxCost) {
+  stampNo++; heap.length = 0; dist[src] = 0; stamp[src] = stampNo; prevE[src] = -1; hpush(0, src);
+  while (heap.length) {
+    const x = hpop(), d = hpopKey;
+    if (d > dist[x]) continue;
+    if (x === dst) break;
+    if (maxCost !== undefined && d > maxCost) break;
+    for (let a = deg[x]; a < deg[x + 1]; a++) {
+      const e = adjE[a], w = weight(e); if (!(w < Infinity)) continue;
+      const y = adjN[a], nd = d + w;
+      if (stamp[y] !== stampNo || nd < dist[y]) { dist[y] = nd; stamp[y] = stampNo; prevE[y] = e; hpush(nd, y); }
+    }
+  }
+  if (dst < 0 || stamp[dst] !== stampNo) return null;
+  const nodes = [dst], eds = []; let x = dst;
+  while (x !== src) { const e = prevE[x], p = eu[e] === x ? ev[e] : eu[e]; eds.push(e * 2 + (eu[e] === p ? 0 : 1)); nodes.push(p); x = p; }
+  nodes.reverse(); eds.reverse();
+  return { nodes, eds, cost: dist[dst] };
+}
+const distTo = n => (stamp[n] === stampNo ? dist[n] : Infinity);
+const wIR = e => (ekind[e] === 0 ? elen[e] : Infinity);
+const wFrt = e => elen[e] * (ekind[e] === 1 || ekind[e] === 2 ? 0.55 : ekind[e] === 3 ? 1.5 : 1);
+
+// ------------------------------------------------------------------ train definitions
+const TINFO = {
+  Raj: ['Rajdhani', 'prem', 130, 0, 20, 56, 0.95], Shtb: ['Shatabdi', 'prem', 130, 0, 16, 70, 0.9], Drnt: ['Duronto', 'prem', 130, 0, 18, 62, 0.95],
+  JShtb: ['Jan Shatabdi', 'exp', 110, 1, 18, 90, 0.95], GR: ['Garib Rath', 'exp', 110, 1, 18, 78, 1.0], SF: ['Superfast', 'exp', 110, 1, 22, 68, 1.05],
+  Mail: ['Mail', 'exp', 100, 2, 22, 70, 1.1], Exp: ['Express', 'exp', 100, 2, 20, 70, 1.05], SKr: ['Sampark Kranti', 'exp', 110, 1, 22, 68, 1.05],
+  Pass: ['Passenger', 'pas', 90, 3, 12, 90, 1.0], MEMU: ['MEMU', 'pas', 100, 3, 12, 100, 1.1], DEMU: ['DEMU', 'pas', 90, 3, 8, 90, 1.0],
+  Hyd: ['Suburban (Hyderabad MMTS)', 'sub', 80, 2, 9, 110, 1.15], Del: ['Suburban (Delhi)', 'sub', 80, 2, 12, 110, 1.15], Klkt: ['Suburban (Kolkata)', 'sub', 80, 2, 12, 110, 1.15],
+  Toy: ['Narrow gauge / hill railway', 'pas', 30, 3, 5, 30, 0.9], '': ['Express', 'exp', 100, 2, 20, 70, 1.0],
+  VB: ['Vande Bharat', 'prem', 130, 0, 16, 70, 1.0], Tej: ['Tejas', 'prem', 130, 0, 16, 70, 0.9], AB: ['Amrit Bharat', 'exp', 110, 1, 22, 80, 1.15],
+  Hum: ['Humsafar', 'exp', 110, 1, 20, 72, 1.0], NaMo: ['Namo Bharat Rapid Rail', 'pas', 110, 2, 12, 100, 1.0], Spl: ['Special', 'exp', 110, 1, 20, 72, 1.1],
+  Tour: ['Tourist train', 'exp', 100, 2, 16, 40, 0.8], Parcel: ['Parcel express (no passengers)', 'exp', 100, 2, 20, 0, 0],
+  Mum: ['Suburban (Mumbai)', 'sub', 100, 2, 12, 110, 1.15], Chn: ['Suburban (Chennai)', 'sub', 90, 2, 12, 110, 1.15], Sub: ['Suburban', 'sub', 80, 2, 12, 110, 1.15]
+};
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const defs = [];
+(function decode() {
+  const bin = atob(D.tr.pack); let p = 0;
+  const rv = () => { let n = 0, s = 0, b; do { b = bin.charCodeAt(p++); n |= (b & 127) << s; s += 7; } while (b & 128); return n; };
+  for (let t = 0; t < D.tr.no.length; t++) {
+    const n = rv(), stn = new Array(n), arr = new Array(n), dep = new Array(n); let last = 0;
+    for (let j = 0; j < n; j++) { stn[j] = rv(); const a = last + rv(), d = a + rv(); arr[j] = a; dep[j] = d; last = d; }
+    const key = D.types[D.tr.type[t]] || '', ti = TINFO[key] || TINFO[''];
+    defs.push({ id: t, no: D.tr.no[t], name: D.tr.name[t], tlabel: ti[0], cat: ti[1], v: ti[2], prio: ti[3], coaches: ti[4], cap: ti[4] * ti[5], lf: ti[6], crush: ti[1] === 'prem' ? 1.0 : 2.3,
+      freq: D.tr.freq[t], days: D.tr.days ? D.tr.days[t] : 0, zone: D.tr.zone[t], dist: D.tr.dist[t], kind: 0, lineW: 1, stn, arr, dep, ed: null, hash: hashStr(D.tr.no[t]), unit: 'people' });
+  }
+})();
+/** Fill def.ed (edge*2+dir per leg), inserting intermediate nodes where two timing points are not adjacent. */
+function expand(def) {
+  if (def.ed) return true;
+  const n = def.stn.length, st = def.stn; let direct = true; const ed = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) { const r = edgeDir(st[i], st[i + 1]); if (r < 0) { direct = false; break; } ed[i] = r; }
+  if (direct) { def.ed = ed; return true; }
+  const S2 = [], A2 = [], D2 = [], E2 = [];
+  for (let i = 0; i < n; i++) {
+    S2.push(st[i]); A2.push(def.arr[i]); D2.push(def.dep[i]);
+    if (i === n - 1) break;
+    if (st[i] === st[i + 1]) { S2.pop(); A2.pop(); D2.pop(); def.arr[i + 1] = Math.min(def.arr[i], def.arr[i + 1]); continue; }
+    const r = edgeDir(st[i], st[i + 1]);
+    if (r >= 0) { E2.push(r); continue; }
+    const p = route(st[i], st[i + 1], wIR); if (!p) return false;
+    let L = 0; for (const x of p.eds) L += elen[x >> 1];
+    const t0 = def.dep[i], T = def.arr[i + 1] - t0; let c = 0;
+    for (let k = 0; k < p.eds.length; k++) {
+      E2.push(p.eds[k]); c += elen[p.eds[k] >> 1];
+      if (k < p.eds.length - 1) { const tt = t0 + T * c / L; S2.push(p.nodes[k + 1]); A2.push(tt); D2.push(tt); }
+    }
+  }
+  if (S2.length < 2) return false;
+  def.stn = S2; def.arr = A2; def.dep = D2; def.ed = E2; return true;
+}
+const liveDefs = defs.filter(expand);
+
+// freight definitions from flow corridors (both directions)
+const FK = { coal: ['Coal rake', 3800, 't coal'], container: ['Container train', 180, 'TEU'], ore: ['Iron-ore rake', 3900, 't ore'], steel: ['Steel & coal rake', 3400, 't'], grain: ['Foodgrain rake', 2600, 't grain'], mixed: ['Goods train', 3000, 't'] };
+function makeDef(o) {
+  // o: {nodes, eds, v, slack, halts:Map(nodeIndexInPath->min)}
+  const n = o.nodes.length, arr = new Array(n), dep = new Array(n); let t = 0;
+  for (let i = 0; i < n; i++) {
+    arr[i] = t; const h = (o.halts && o.halts.get(i)) || 0; t += h; dep[i] = t;
+    if (i < n - 1) { const e = o.eds[i] >> 1, onDfc = ekind[e] === 1 || ekind[e] === 2; const v = Math.min(onDfc ? (o.vDfc || o.v) : o.v, baseVm[e]); t += elen[e] / (v * (o.slack || 0.85)) * 60; }
+  }
+  return Object.assign({ stn: o.nodes, arr, dep, ed: o.eds, freq: 7, zone: 255, dist: 0, lineW: 1, hash: hashStr(o.no || 'x'), crush: 2.3, lf: 1 }, o.props);
+}
+const fdefs = [];
+D.flows.forEach((f, fi) => {
+  for (let dirn = 0; dirn < 2; dirn++) {
+    const way = dirn ? f.way.slice().reverse() : f.way; let nodes = [way[0]], eds = [], ok = true;
+    for (let i = 0; i < way.length - 1; i++) { const p = route(way[i], way[i + 1], wFrt); if (!p) { ok = false; break; } nodes = nodes.concat(p.nodes.slice(1)); eds = eds.concat(p.eds); }
+    if (!ok) continue;
+    const k = FK[f.kind] || FK.mixed; let dfcKm = 0, km = 0; for (const x of eds) { km += elen[x >> 1]; if (ekind[x >> 1] === 1 || ekind[x >> 1] === 2) dfcKm += elen[x >> 1]; }
+    const loaded = dirn === 0;
+    fdefs.push(makeDef({ nodes, eds, v: 70, vDfc: 95, slack: 0.8, no: 'F' + (fi + 1) + (dirn ? 'R' : ''), props: {
+      id: 100000 + fdefs.length, no: 'F' + String(fi + 1).padStart(2, '0') + (dirn ? 'B' : 'A'), name: f.name + (loaded ? '' : ' (return/empties)'), tlabel: k[0], cat: 'frt', v: 75, prio: 4, kind: 1,
+      coaches: 58, cap: loaded ? k[1] : Math.round(k[1] * 0.15), unit: k[2], flow: fi, perDay: f.n, km, dfcKm } }));
+  }
+});
+
+// ------------------------------------------------------------------ simulation state
+const HOLD_MAX = 20, TURN = 8, T0 = 6 * 60;
+const eocc = new Int16Array(E * 2), elast = new Float64Array(E * 2), eeta = new Float64Array(E * 2), eq = new Array(E * 2);
+const eblock = new Float64Array(E), etsrV = new Uint8Array(E), etsrUntil = new Float64Array(E), epress = new Float32Array(E), wcount = new Uint16Array(E);
+const nocc = new Int16Array(N);
+// precedence: a train blocked from entering a section registers its priority there, so a slower train ahead can be looped
+const wantP = new Int8Array(E * 2), wantT = new Float64Array(E * 2).fill(-1e9);
+function noteWant(ed, p, t) { if (t - wantT[ed] > 0.75) { wantT[ed] = t; wantP[ed] = p; } else if (p < wantP[ed]) wantP[ed] = p; }
+function higherBehind(ed, p, t) { if (t - wantT[ed] <= 0.75 && wantP[ed] < p) return true; const q = eq[ed]; if (q) for (let k = 0; k < q.length; k++) if (q[k].def.prio < p) return true; return false; }
+const RB = 18; // 10-minute buckets => 3 h rolling window
+const sim = {
+  t: T0, dt: 0.5, B: [[], [], [], [], []], events: [], day: 0, seq: 1,
+  cfg: { demand: 1, freight: 1, clone: 0, disrupt: 1, fog: false },
+  incidents: [], pending: [], log: [], custom: [],
+  rb: { tot: new Float32Array(RB * (NZ + 1)), on: new Float32Array(RB * (NZ + 1)), del: new Float32Array(RB * (NZ + 1)), st: new Int32Array(RB).fill(-1) },
+  cum: { arr: 0, on: 0, del: 0, overflow: 0, done: 0, spawned: 0, loops: 0 }, hist: [], nextSample: 0, nextHist: 0, rng: 12345
+};
+function rnd() { let t = (sim.rng += 0x6D2B79F5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const fogOn = t => { if (!sim.cfg.fog) return false; const m = ((t % 1440) + 1440) % 1440; return m >= 22 * 60 || m < 9 * 60; };
+function vNow(e, t) { let v = evm[e]; if (etsrUntil[e] > t && etsrV[e] < v) v = etsrV[e]; if (fogEdge[e] && ekind[e] === 0 && v > 60 && fogOn(t)) v = 60; return v; }
+const blocksOf = e => Math.max(1, Math.round(elen[e] / (esg[e] ? 2.5 : 8)));
+const tpd = e => (etr[e] >= 4 ? 2 : etr[e] === 3 ? 1.5 : 1);
+const dirCap = e => (etr[e] <= 1 ? blocksOf(e) : Math.max(1, Math.floor(blocksOf(e) * tpd(e))));
+/** charted line capacity, trains per day both directions (rule-of-thumb figures) */
+function charted(e) {
+  const k = ekind[e]; if (k === 1 || k === 2) return etr[e] >= 2 ? 240 : 60; if (k === 3) return 80;
+  if (etr[e] <= 1) return esg[e] ? 52 : 40;
+  return (esg[e] ? 200 : 120) * (etr[e] >= 4 ? 2 : etr[e] === 3 ? 1.5 : 1);
+}
+const planned = e => epax[e] * (1 + sim.cfg.clone / 100) + efrt[e] * sim.cfg.freight + ecustom[e];
+function canEnter(e, dir, t) {
+  if (eblock[e] > t) return false;
+  const a = e * 2 + dir;
+  if (etr[e] <= 1) { if (eocc[a ^ 1] > 0) return false; if (eocc[a] >= blocksOf(e)) return false; }
+  else if (eocc[a] >= Math.max(1, Math.floor(blocksOf(e) * tpd(e)))) return false;
+  if (eocc[a] > 0 && t - elast[a] < (esg[e] ? 2.5 : 4.5) / tpd(e)) return false;
+  return true;
+}
+function enterEdge(tr, ed, t) {
+  const e = ed >> 1, def = tr.def, i = tr.i;
+  eocc[ed]++; (eq[ed] || (eq[ed] = [])).push(tr); elast[ed] = t;
+  tr.ed = ed; tr.state = 1; tr.t0 = t; tr.wait = 0; tr.yieldEd = -1; tr.yieldT = 0;
+  // Timetables carry slack, most of it just before big stations. A train does not dawdle in a block to burn slack:
+  // it runs at its normal pace, arrives early and waits at the platform. When late it uses the slack to recover.
+  const s = def.arr[i + 1] - def.dep[i], vN = vNow(e, t), L = elen[e];
+  const phys = L / Math.min(def.v, baseVm[e]) * 69, up = evm[e] > baseVm[e] ? Math.max(0.75, baseVm[e] / evm[e]) : 1;
+  let lo = Math.max(0.2, Math.min(0.9 * s, phys) * up);
+  if (vN < baseVm[e] - 0.5) lo = Math.max(lo, L / Math.min(def.v, vN) * 66);
+  const hi = Math.max(2 * phys, phys + 3, lo), target = tr.day0 + def.arr[i + 1] - t;
+  let t1 = t + (target < lo ? lo : target > hi ? hi : target);
+  if (eocc[ed] > 1 && t1 < eeta[ed] + 0.4) t1 = eeta[ed] + 0.4;
+  eeta[ed] = t1; tr.t1 = t1;
+}
+function leaveEdge(tr) { const q = eq[tr.ed]; eocc[tr.ed]--; if (q[0] === tr) q.shift(); else { const k = q.indexOf(tr); if (k >= 0) q.splice(k, 1); } }
+function bucket(t) { const b = Math.floor(t / 10), k = ((b % RB) + RB) % RB, rb = sim.rb; if (rb.st[k] !== b) { rb.st[k] = b; for (let z = 0; z <= NZ; z++) { rb.tot[z * RB + k] = 0; rb.on[z * RB + k] = 0; rb.del[z * RB + k] = 0; } } return k; }
+function record(tr, node, late) {
+  if (tr.def.kind === 1) return;
+  const k = bucket(sim.t), rb = sim.rb, z = zoneOf[node], on = late <= 15 ? 1 : 0;
+  rb.tot[k]++; rb.on[k] += on; rb.del[k] += late; rb.tot[(z + 1) * RB + k]++; rb.on[(z + 1) * RB + k] += on; rb.del[(z + 1) * RB + k] += late;
+  sim.cum.arr++; sim.cum.on += on; sim.cum.del += late;
+}
+function logEv(msg, kind, ref) { sim.log.unshift({ t: sim.t, msg, kind: kind || 'info', ref }); if (sim.log.length > 60) sim.log.length = 60; }
+function admit(tr, j, t, forced) {
+  const def = tr.def, m = def.stn[j], last = j === def.stn.length - 1;
+  nocc[m] += def.lineW; tr.atLine = true; tr.node = m; tr.i = j; tr.state = 0; tr.held = 0;
+  const late = Math.max(0, t - (tr.day0 + def.arr[j])); tr.delay = late;
+  const sd = def.dep[j] - def.arr[j];
+  if (last) { record(tr, m, late); tr.done = true; tr.ready = t + TURN; if (def.kind === 2) logEv(def.no + ' ' + def.name + ' reached ' + S.name[m] + (late > 1 ? ', ' + Math.round(late) + ' min late' : ', on time'), 'good', tr.id); return; }
+  if (sd > 0) {
+    record(tr, m, late);
+    let minD = Math.max(Math.min(sd, 1), Math.min(sd, 2 + 0.3 * sd)) * (1 + 1.2 * Math.max(0, tr.lf - 1));
+    const p = sim.cfg.disrupt === 0 ? 0 : sim.cfg.disrupt === 1 ? 0.03 : 0.09;
+    if (p && def.kind !== 2 && rnd() < p) minD += 3 - 9 * Math.log(1 - rnd());
+    tr.ready = Math.max(tr.day0 + def.dep[j], t + minD);
+  } else { tr.ready = t; tr.wait = tr.wait || t; }
+  if (forced) { sim.cum.overflow++; }
+}
+function tryArrive(tr, t) {
+  const def = tr.def, q = eq[tr.ed];
+  if (q[0] !== tr) { tr.state = 2; if (!tr.held) tr.held = t; return; }
+  const j = tr.i + 1, m = def.stn[j], last = j === def.stn.length - 1;
+  if (!last && def.dep[j] <= def.arr[j]) {
+    const ne = def.ed[j];
+    if (def.prio > 0 && nocc[m] + def.lineW <= ncap[m] && higherBehind(tr.ed, def.prio, t)) { const from = tr.ed; leaveEdge(tr); admit(tr, j, t, false); tr.wait = 0; tr.yieldEd = from; tr.yieldT = t; sim.cum.loops++; return; }
+    if (canEnter(ne >> 1, ne & 1, t)) { leaveEdge(tr); tr.i = j; tr.held = 0; tr.delay = Math.max(0, t - (tr.day0 + def.arr[j])); tr.node = m; enterEdge(tr, ne, t); return; }
+    // on double/multiple line a through train simply waits at the signal; only single line needs a loop to clear the block
+    noteWant(ne, def.prio, t);
+    if (etr[tr.ed >> 1] >= 2) { tr.state = 2; if (!tr.held) tr.held = t; return; }
+  }
+  const free = nocc[m] + def.lineW <= ncap[m];
+  if (free || (tr.held && t - tr.held >= HOLD_MAX)) { const from = tr.ed; leaveEdge(tr); admit(tr, j, t, !free); tr.yieldEd = from; tr.yieldT = 0; }
+  else { tr.state = 2; if (!tr.held) tr.held = t; }
+}
+function tryDepart(tr, t) {
+  const def = tr.def;
+  if (tr.done) { if (tr.atLine) nocc[tr.node] -= def.lineW; tr.dead = true; sim.cum.done++; return; }
+  const ne = def.ed[tr.i];
+  if (tr.yieldEd >= 0 && def.prio > 0) { if (!tr.yieldT) tr.yieldT = t; if (t - tr.yieldT < 25 && higherBehind(tr.yieldEd, def.prio, t)) return; tr.yieldEd = -1; }
+  if (canEnter(ne >> 1, ne & 1, t)) { if (tr.atLine) { nocc[tr.node] -= def.lineW; tr.atLine = false; } enterEdge(tr, ne, t); }
+  else { if (!tr.wait) tr.wait = t; noteWant(ne, def.prio, t); }
+}
+function runsOn(def, d) { const w = ((d % 7) + 7) % 7; if (def.days) return ((def.days >> w) & 1) === 1; if (def.freq >= 7) return true; return ((w * def.freq + def.hash) % 7) < def.freq; }
+function loadOf(def) {
+  if (def.kind === 1) return 1;
+  const noise = 0.85 + ((def.hash >>> 8) % 100) / 100 * 0.3;
+  return Math.min(def.crush, def.lf * noise * sim.cfg.demand);
+}
+function addInstance(def, day0, tag, futureOnly) {
+  const n = def.stn.length;
+  if (day0 + def.dep[0] >= sim.t) { sim.events.push({ t: day0 + def.dep[0], def, day0, j: 0, tag }); return; }
+  if (futureOnly) return;
+  if (day0 + def.arr[n - 1] <= sim.t) return;
+  let j = 1; while (j < n && day0 + def.arr[j] <= sim.t) j++;
+  if (j < n) sim.events.push({ t: day0 + def.arr[j], def, day0, j, tag });
+}
+function genDay(d, fo) {
+  const base = d * 1440, c = sim.cfg;
+  for (const def of liveDefs) {
+    if (!runsOn(def, d)) continue;
+    addInstance(def, base, undefined, fo);
+    if (c.clone > 0 && def.hash % 100 < c.clone) addInstance(def, base + 25, 'x', fo);
+  }
+  for (const def of fdefs) {
+    const want = def.perDay * c.freight; let n = Math.floor(want); if (((def.hash + d * 7919) % 1000) / 1000 < want - n) n++;
+    for (let k = 0; k < n; k++) addInstance(def, base + ((k + ((def.hash >>> 4) % 100) / 100 + ((d * 37 + k * 11) % 10) / 40) / n) * 1440, undefined, fo);
+  }
+  for (const cu of sim.custom) {
+    if (!cu.daily && d !== cu.day) continue;
+    for (let k = 0; k < cu.count; k++) addInstance(cu.def, base + cu.dep + k * cu.headway, undefined, fo);
+  }
+  sim.events.sort((a, b) => b.t - a.t);
+}
+function spawn(ev) {
+  const def = ev.def, lf = loadOf(def);
+  const tr = { id: sim.seq++, def, day0: ev.day0, i: ev.j, node: def.stn[ev.j], state: 0, ed: -1, t0: 0, t1: 0, ready: ev.t, delay: 0, held: 0, wait: 0, yieldEd: -1, yieldT: 0, atLine: false, done: false, dead: false, lf, pax: Math.round(def.cap * lf), tag: ev.tag };
+  sim.cum.spawned++;
+  if (ev.j > 0 || def.dep[ev.j] > def.arr[ev.j]) {
+    const j = ev.j, last = j === def.stn.length - 1;
+    if (last || def.dep[j] > def.arr[j]) { nocc[tr.node] += def.lineW; tr.atLine = true; tr.ready = last ? ev.t + TURN : Math.max(ev.t, ev.day0 + def.dep[j]); tr.done = last; }
+  }
+  sim.B[def.prio].push(tr);
+  if (def.kind === 2 && ev.j === 0) logEv(def.no + ' ' + def.name + ' ready to depart ' + S.name[tr.node], 'info', tr.id);
+  return tr;
+}
+function applyIncident(inc) {
+  for (const e of inc.edges) { if (inc.type === 'block') eblock[e] = Math.max(eblock[e], inc.until); else { etsrV[e] = inc.v; etsrUntil[e] = inc.until; } }
+  sim.incidents.push(inc); logEv(inc.label, 'bad');
+}
+function addIncident(inc) { if (inc.start && inc.start > sim.t) { sim.pending.push(inc); sim.pending.sort((a, b) => a.start - b.start); } else applyIncident(inc); }
+function clearIncident(inc) {
+  for (const e of inc.edges) { if (inc.type === 'block') eblock[e] = 0; else etsrUntil[e] = 0; }
+  sim.incidents = sim.incidents.filter(x => x !== inc);
+  for (const o of sim.incidents) for (const e of o.edges) { if (o.type === 'block') eblock[e] = Math.max(eblock[e], o.until); else { etsrV[e] = o.v; etsrUntil[e] = o.until; } }
+}
+function sample() {
+  wcount.fill(0);
+  for (const b of sim.B) for (const tr of b) { if (tr.dead) continue; if (tr.state === 2) wcount[tr.ed >> 1]++; else if (tr.state === 0 && tr.wait && !tr.done && sim.t - tr.wait > 1) wcount[tr.def.ed[tr.i] >> 1]++; }
+  for (let e = 0; e < E; e++) {
+    const p = (etr[e] <= 1 ? (eocc[2 * e] + eocc[2 * e + 1]) / blocksOf(e) : Math.max(eocc[2 * e], eocc[2 * e + 1]) / dirCap(e)) * 0.8 + 0.5 * wcount[e];
+    epress[e] += 0.25 * (p - epress[e]);
+  }
+}
+function step() {
+  const t = (sim.t += sim.dt);
+  if (t >= (sim.day + 1) * 1440) { sim.day++; genDay(sim.day); }
+  while (sim.pending.length && sim.pending[0].start <= t) applyIncident(sim.pending.shift());
+  if (sim.incidents.length) { const exp = sim.incidents.filter(x => x.until <= t); if (exp.length) { sim.incidents = sim.incidents.filter(x => x.until > t); for (const x of exp) logEv('Cleared: ' + x.label, 'good'); } }
+  const evs = sim.events; while (evs.length && evs[evs.length - 1].t <= t) spawn(evs.pop());
+  let dead = 0;
+  for (let p = 0; p < 5; p++) {
+    const b = sim.B[p];
+    for (let k = 0; k < b.length; k++) {
+      const tr = b[k]; if (tr.dead) { dead++; continue; }
+      if (tr.state === 1) { if (t >= tr.t1) tryArrive(tr, t); }
+      else if (tr.state === 2) tryArrive(tr, t);
+      else if (t >= tr.ready) tryDepart(tr, t);
+      if (tr.dead) dead++;
+    }
+  }
+  if (dead > 40) for (let p = 0; p < 5; p++) sim.B[p] = sim.B[p].filter(x => !x.dead);
+  if (t >= sim.nextSample) { sim.nextSample = t + 5; sample(); }
+  if (t >= sim.nextHist) { sim.nextHist = t + 10; const k = kpi(); sim.hist.push({ t, otp: k.otp, run: k.pax + k.frt, wait: k.waiting, delay: k.avgDelay }); if (sim.hist.length > 432) sim.hist.shift(); }
+}
+function rolling(z) {
+  const rb = sim.rb, now = Math.floor(sim.t / 10); let tot = 0, on = 0, del = 0;
+  for (let k = 0; k < RB; k++) { if (rb.st[k] < 0 || now - rb.st[k] >= RB) continue; tot += rb.tot[z * RB + k]; on += rb.on[z * RB + k]; del += rb.del[z * RB + k]; }
+  return { tot, otp: tot ? on / tot : 1, delay: tot ? del / tot : 0 };
+}
+function kpi() {
+  let pax = 0, frt = 0, waiting = 0, people = 0, late = 0, dsum = 0;
+  for (const b of sim.B) for (const tr of b) {
+    if (tr.dead) continue;
+    if (tr.def.kind === 1) frt++; else { pax++; people += tr.pax; dsum += tr.delay; if (tr.delay > 15) late++; }
+    if (tr.state === 2 || (tr.state === 0 && tr.wait && !tr.done && sim.t - tr.wait > 2)) waiting++;
+  }
+  const r = rolling(0);
+  return { pax, frt, waiting, people, late, curDelay: pax ? dsum / pax : 0, otp: r.otp, avgDelay: r.delay, arrivals: r.tot, overflow: sim.cum.overflow };
+}
+function zoneStats() {
+  const cnt = new Int32Array(NZ), dl = new Float32Array(NZ), wt = new Int32Array(NZ);
+  for (const b of sim.B) for (const tr of b) { if (tr.dead) continue; const z = zoneOf[tr.node]; cnt[z]++; dl[z] += tr.delay; if (tr.state === 2 || (tr.state === 0 && tr.wait && !tr.done && sim.t - tr.wait > 2)) wt[z]++; }
+  return D.zones.map((name, z) => { const r = rolling(z + 1); return { z, name, trains: cnt[z], waiting: wt[z], otp: r.otp, delay: r.delay, arrivals: r.tot, cur: cnt[z] ? dl[z] / cnt[z] : 0 }; });
+}
+function reset(opts) {
+  opts = opts || {};
+  eocc.fill(0); elast.fill(-1e9); eeta.fill(0); eq.fill(undefined); eblock.fill(0); etsrUntil.fill(0); epress.fill(0); nocc.fill(0);
+  if (!opts.keepEdits) { etr.set(baseTr); esg.set(baseSg); evm.set(baseVm); ncap.set(baseCap); }
+  if (!opts.keepCustom) { sim.custom = []; ecustom.fill(0); }
+  sim.t = opts.t0 === undefined ? T0 : opts.t0; sim.day = Math.floor(sim.t / 1440); sim.B = [[], [], [], [], []]; sim.events = []; sim.seq = 1; sim.rng = 12345;
+  sim.incidents = []; sim.pending = []; sim.log = []; sim.hist = []; sim.nextSample = 0; sim.nextHist = 0;
+  sim.rb.st.fill(-1); sim.cum = { arr: 0, on: 0, del: 0, overflow: 0, done: 0, spawned: 0, loops: 0 }; wantT.fill(-1e9);
+  for (let k = 4; k >= 1; k--) genDay(sim.day - k);
+  genDay(sim.day);
+}
+
+// ------------------------------------------------------------------ editing helpers
+/** edges of the run between junctions that contains e */
+function chain(e) {
+  const out = [e], k = ekind[e];
+  for (const start of [eu[e], ev[e]]) {
+    let node = start, prev = e, guard = 0;
+    while (guard++ < 120) {
+      if (degree(node) !== 2) break;
+      let nx = -1; for (let a = deg[node]; a < deg[node + 1]; a++) if (adjE[a] !== prev) nx = adjE[a];
+      if (nx < 0 || ekind[nx] !== k || out.includes(nx)) break;
+      out.push(nx); prev = nx; node = eu[nx] === node ? ev[nx] : eu[nx];
+    }
+  }
+  return out;
+}
+function chainEnds(list) { const c = new Map(); for (const e of list) for (const n of [eu[e], ev[e]]) c.set(n, (c.get(n) || 0) + 1); const ends = [...c].filter(x => x[1] === 1).map(x => x[0]); return ends.length === 2 ? ends : [eu[list[0]], ev[list[0]]]; }
+function nodeEdges(n) { const o = []; for (let a = deg[n]; a < deg[n + 1]; a++) o.push(adjE[a]); return o; }
+function sectionName(e) { return S.name[eu[e]] + ' – ' + S.name[ev[e]]; }
+
+// ------------------------------------------------------------------ planner
+const NOTES = {
+  MMCT: 'WR terminal in the island city; every departure competes with the suburban fast lines to Borivali.', BDTS: 'WR long-distance terminal; clean run north to Vasai Road without touching Mumbai Central.',
+  DDR: 'Through station, short platform occupation only.', BVI: 'Through platforms; good pick-up point but no stabling.', BSR: 'Junction of the WR main line and the Diva–Vasai link that reaches the DFC at Kharbao: the natural marshalling point.',
+  LTT: 'CR terminal; reaches Kharbao via Diva without using WR.', CSMT: 'CR terminal, saturated; longest feeder.', DR: 'Through station on CR, short halt only.', TNA: 'CR through station.', KYN: 'CR junction; reverse-direction access to Diva–Vasai link.', PNVL: 'Closest big terminal to the JNPT/Kalamboli end of the DFC; spare capacity relative to the city terminals.', DIVA: 'Junction for the Vasai link; no terminal facilities.',
+  NDLS: 'Saturated; platform slots are the scarcest resource in the NCR.', DLI: 'Old Delhi; saturated and awkward from the south.', NZM: 'Southern terminal on the Palwal line: shortest feeder from the DFC at Prithla.', ANVT: 'East-side satellite terminal built to relieve New Delhi; reached via Dadri/Ghaziabad or Tughlakabad.',
+  DEE: 'West-side terminal; reached from Rewari via Gurgaon.', DEC: 'On the Rewari line; through platforms, good set-down point.', TKD: 'Freight yard and loco shed on the Palwal line; passenger halt only.', PWL: 'Outer NCR station two blocks from the Prithla junction of the DFC.',
+  RE: 'Junction directly beside New Rewari; EMU/MEMU link into Delhi.', GGN: 'Gurugram; through station on the Rewari line.', GZB: 'Junction east of Delhi; busy but with through platforms.', FDB: 'Faridabad; through station on the Palwal line.', DER: 'Dadri: container depot, northern end of the WDFC.', SSB: 'Shakurbasti; coaching depot west of Delhi.'
+};
+function planRoute(o) {
+  // o: {from,to,coaches,type:'spl'|'exp'|'frt',pref:'ir'|'wdfc'|'edfc'|'auto'}
+  const frt = o.type === 'frt', vIR = frt ? 75 : (o.type === 'spl' ? 110 : 110), vD = frt ? 100 : 100;
+  const allow = e => { const k = ekind[e]; if (k === 0) return true; if (o.pref === 'ir') return false; if (k === 3) { const c = S.dfc[eu[e]] || S.dfc[ev[e]]; return o.pref === 'auto' || (o.pref === 'wdfc' ? c === 1 : c === 2); } return o.pref === 'auto' || (o.pref === 'wdfc' ? k === 1 : k === 2); };
+  const bias = o.pref === 'auto' ? (frt ? 0.6 : 0.8) : 0.4;
+  const w = e => { if (!allow(e)) return Infinity; const k = ekind[e]; if (k === 0) return elen[e] / Math.min(vIR, baseVm[e]) * 60; if (k === 3) return elen[e] / 40 * 60 + 4; return elen[e] / Math.min(vD, baseVm[e]) * 60 * bias; };
+  const p = route(o.from, o.to, w); if (!p) return { ok: false, msg: 'No route between these stations on the modelled network.' };
+  const cls = e => (ekind[e] === 1 ? 'WDFC' : ekind[e] === 2 ? 'EDFC' : ekind[e] === 3 ? 'link' : 'IR');
+  const segs = []; let km = 0;
+  p.eds.forEach((x, i) => { const e = x >> 1, c = cls(e), L = elen[e]; km += L; let s = segs[segs.length - 1]; if (!s || s.cls !== c) { s = { cls: c, from: p.nodes[i], to: p.nodes[i + 1], km: 0, min: 0, i0: i, i1: i + 1, maxLoad: 0, single: 0 }; segs.push(s); } s.to = p.nodes[i + 1]; s.i1 = i + 1; s.km += L; s.min += L / (Math.min(c === 'IR' ? vIR : c === 'link' ? 40 : vD, baseVm[e]) * 0.88) * 60; s.maxLoad = Math.max(s.maxLoad, planned(e) / charted(e)); if (etr[e] <= 1) s.single += L; });
+  const dfcSegs = segs.filter(s => s.cls === 'WDFC' || s.cls === 'EDFC'), dfcKm = dfcSegs.reduce((a, s) => a + s.km, 0);
+  const halts = new Map(), haltNotes = [];
+  if (dfcSegs.length) {
+    for (const s of dfcSegs) {
+      if (s.i0 > 0) { halts.set(s.i0, 20); haltNotes.push([s.i0, 'Enter ' + s.cls + ': couple portions, attach corridor loco, brake continuity test']); }
+      if (s.i1 < p.nodes.length - 1) { halts.set(s.i1, 20); haltNotes.push([s.i1, 'Leave ' + s.cls + ': split portions, change to feeder locos']); }
+      let since = 0;
+      for (let i = s.i0; i < s.i1; i++) { since += elen[p.eds[i] >> 1]; const n = p.nodes[i + 1]; if (since > 330 && S.jn[n] && i + 1 < s.i1 - 2) { halts.set(i + 1, 10); haltNotes.push([i + 1, 'Crew change / rolling examination']); since = 0; } }
+    }
+  } else if (!frt) {
+    let since = 0; for (let i = 0; i < p.eds.length - 1; i++) { since += elen[p.eds[i] >> 1]; const n = p.nodes[i + 1]; if (since > 220 && S.h[n] >= 120 * HK) { halts.set(i + 1, 5); haltNotes.push([i + 1, 'Commercial halt / crew change']); since = 0; } }
+  }
+  let min = segs.reduce((a, s) => a + s.min, 0); for (const h of halts.values()) min += h;
+  const N_ = o.coaches | 0, unit = frt ? 11 : 23.54, locos = frt ? (N_ > 60 ? 2 : 1) : (N_ > 26 ? 2 : 1), lengthM = Math.round(N_ * unit + locos * 21);
+  const checks = []; const add = (level, title, text) => checks.push({ level, title, text });
+  const irKm = segs.filter(s => s.cls === 'IR').reduce((a, s) => a + s.km, 0), irSingle = segs.filter(s => s.cls === 'IR').reduce((a, s) => a + s.single, 0);
+  if (!frt) {
+    const parts = Math.ceil(N_ / 26);
+    if (parts > 1) add('warn', 'Platform length', N_ + ' LHB coaches = ' + lengthM.toLocaleString() + ' m. A full-length platform takes 24–26 coaches (about 650 m), so load it as ' + parts + ' portions of ' + Math.ceil(N_ / parts) + ' on separate platforms or at separate satellite terminals, then couple them.');
+    else add('ok', 'Platform length', N_ + ' coaches (' + lengthM + ' m) fits a full-length platform.');
+    if (locos > 1) add('warn', 'Traction and hotel load', 'One WAP-7 feeds head-on-generation power to roughly 22–24 LHB coaches. Run it as two coupled ' + Math.ceil(N_ / 2) + '-coach rakes, each with its own loco (distributed power, as on long-haul freight), or add power cars.');
+  }
+  if (lengthM > 686 && irKm > 0) add(lengthM > 750 ? 'bad' : 'warn', 'Loop length on Indian Railways feeders', 'Standard loops are 686 m (750 m on upgraded routes). At ' + lengthM.toLocaleString() + ' m the coupled train cannot be sidelined anywhere on the ' + Math.round(irKm) + ' km of feeder, so either keep the portions separate until the DFC junction or give it an unbroken path.');
+  if (irSingle > 1) add('warn', 'Single line on the feeder', Math.round(irSingle) + ' km of the feeder is single line. A train longer than the crossing loops blocks every opposing move.');
+  for (const s of dfcSegs) {
+    add(lengthM <= 1500 ? 'ok' : 'bad', s.cls + ' loops', 'DFC crossing and junction stations have 1,500 m loops; ' + lengthM.toLocaleString() + ' m ' + (lengthM <= 1500 ? 'fits, so it can be overtaken or held at any DFC station.' : 'does not fit.'));
+    if (s.cls === 'WDFC') add('warn', 'Overhead line height', 'WDFC wire is strung high (about 7.5 m) for double-stack containers. The corridor loco needs a high-reach pantograph (WAG-12B or a modified WAG-9/WAP-7); ordinary coaching locos work only on the feeders.');
+    if (!frt) add('warn', 'No passenger facilities', 'DFC stations have no platforms, water or coach-watering. Plan zero commercial halts on the ' + Math.round(s.km) + ' km corridor leg and carry pantry/water for ' + (s.min / 60).toFixed(1) + ' h. Passenger running on the DFC needs a special sanction; treat this as a what-if.');
+    add(s.maxLoad < 0.8 ? 'ok' : 'warn', s.cls + ' path availability', 'Busiest corridor block is at ' + Math.round(s.maxLoad * 100) + '% of charted capacity with the current freight plan. At 100 km/h the special runs at freight speed, so it costs one freight path rather than several.');
+  }
+  for (const s of segs) if (s.cls === 'IR' && s.maxLoad > 1) add('warn', 'Congested feeder: ' + S.name[s.from] + ' – ' + S.name[s.to], 'Planned load peaks at ' + Math.round(s.maxLoad * 100) + '% of charted capacity. Time the run for the night trough or pick a terminal on a quieter approach.');
+  if (!dfcSegs.length && o.pref !== 'ir') add('bad', 'Corridor not used', 'No useful DFC leg exists between these two stations with this preference; the route below stays on Indian Railways.');
+  // satellite terminal suggestions
+  const terminals = {};
+  if (dfcSegs.length && !frt) {
+    const first = dfcSegs[0], lastS = dfcSegs[dfcSegs.length - 1];
+    const sugg = (end, anchorIdx) => {
+      let a = anchorIdx; const step_ = end === 'origin' ? -1 : 1;
+      while (a >= 0 && a < p.nodes.length && S.dfc[p.nodes[a]]) a += step_;
+      if (a < 0 || a >= p.nodes.length) return [];
+      const anchor = p.nodes[a], centre = end === 'origin' ? o.from : o.to;
+      route(anchor, -1, wIR, 160);
+      const out = [];
+      for (let n = 0; n < D.meta.n_ir; n++) { const d = distTo(n); if (d > 150) continue; if (gc(n, centre) > 60) continue; if (!(S.h[n] >= 30 * HK || ncap[n] >= 6 || NOTES[S.code[n]])) continue; if (S.o[n] < 4 && !NOTES[S.code[n]]) continue; const load = S.h[n] / ncap[n]; out.push({ n, feeder: d, lines: ncap[n], halts: S.h[n], load, score: d + 1.4 * load + (S.o[n] < 10 ? 25 : 0) + (ncap[n] < 4 ? 30 : 0), note: NOTES[S.code[n]] || '', chosen: n === centre }); }
+      out.sort((x, y) => x.score - y.score); return { anchor, list: out.slice(0, 6) };
+    };
+    terminals.origin = sugg('origin', first.i0); terminals.dest = sugg('dest', lastS.i1);
+  }
+  return { ok: true, o, nodes: p.nodes, eds: p.eds, segs, km, min, dfcKm, halts, haltNotes: haltNotes.sort((a, b) => a[0] - b[0]), lengthM, locos, checks, terminals };
+}
+/** turn a plan into a running train (returns the def) */
+function addPlanned(plan, opt) {
+  const o = plan.o, frt = o.type === 'frt', N_ = o.coaches | 0;
+  const def = makeDef({ nodes: plan.nodes, eds: plan.eds, v: frt ? 75 : 110, vDfc: 100, slack: 0.88, halts: plan.halts, no: opt.no, props: {
+    id: 200000 + sim.custom.length, no: opt.no, name: opt.name, tlabel: frt ? 'Custom freight' : (o.type === 'spl' ? 'Special passenger' : 'Custom express'), cat: 'spl', v: frt ? 75 : 110, prio: frt ? 4 : (opt.prio === undefined ? 1 : opt.prio), kind: 2,
+    coaches: N_, cap: frt ? N_ * 65 : N_ * 72, unit: frt ? 't' : 'people', lf: 1, crush: 2.3, lineW: plan.lengthM > 750 ? 2 : 1, lengthM: plan.lengthM, plan } });
+  const depMin = opt.dep, count = Math.max(1, opt.count | 0), headway = Math.max(5, opt.headway || 30);
+  const day = Math.floor(sim.t / 1440) + ((depMin < (sim.t % 1440)) ? 1 : 0);
+  const cu = { def, dep: depMin, count, headway, daily: !!opt.daily, day };
+  sim.custom.push(cu);
+  for (const x of plan.eds) ecustom[x >> 1] += count;
+  if (day === sim.day) { for (let k = 0; k < count; k++) addInstance(def, day * 1440 + depMin + k * headway); sim.events.sort((a, b) => b.t - a.t); }
+  logEv('Timetabled ' + def.no + ' ' + def.name + ' (' + count + '×)', 'info');
+  return def;
+}
+function removeCustom(def) {
+  const cu = sim.custom.find(c => c.def === def); if (!cu) return;
+  sim.custom = sim.custom.filter(c => c !== cu); for (const x of def.ed) ecustom[x >> 1] = Math.max(0, ecustom[x >> 1] - cu.count);
+  sim.events = sim.events.filter(ev => ev.def !== def);
+  for (const b of sim.B) for (const tr of b) if (tr.def === def && !tr.dead) { if (tr.state !== 0) leaveEdge(tr); if (tr.atLine) nocc[tr.node] -= def.lineW; tr.dead = true; }
+}
+/** re-issue today's remaining departures after a lever changes */
+function replan() { sim.events = sim.events.filter(ev => ev.j > 0); genDay(sim.day, true); }
+function refreshLoads() { for (const b of sim.B) for (const tr of b) { tr.lf = loadOf(tr.def); tr.pax = Math.round(tr.def.cap * tr.lf); } }
+function findTrain(id) { for (const b of sim.B) for (const tr of b) if (tr.id === id && !tr.dead) return tr; return null; }
+function trainsAt(n) { const o = []; for (const b of sim.B) for (const tr of b) if (!tr.dead && tr.state === 0 && tr.node === n) o.push(tr); return o; }
+function trainsOn(e) { const o = []; for (const d of [0, 1]) for (const tr of (eq[e * 2 + d] || [])) o.push(tr); return o; }
+
+root.IRC = { D, S, N, E, NZ, HK, lon, lat, X, Y, mercY, eu, ev, ekind, elen, etr, esg, evm, ncap, baseTr, baseSg, baseVm, baseCap, epax, efrt, ecustom, zoneOf, interchange, fogEdge, deg, adjE, adjN, degree, edgeDir, gc,
+  route, distTo, wIR, defs: liveDefs, fdefs, sim, eocc, eblock, etsrV, etsrUntil, epress, nocc, vNow, blocksOf, dirCap, charted, planned, canEnter, step, reset, kpi, zoneStats, rolling, addIncident, clearIncident, logEv,
+  chain, chainEnds, nodeEdges, sectionName, planRoute, addPlanned, removeCustom, replan, refreshLoads, findTrain, trainsAt, trainsOn, fogOn, T0, NOTES };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* IndiaRailCOO interface: canvas map, layers, panels, planner */
+(function () {
+'use strict';
+const I = window.IRC, { D, S, N, E, X, Y, eu, ev, ekind, elen, etr, esg, evm, ncap, sim } = I;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtT = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const fmtDur = m => (m >= 60 ? Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min' : Math.round(m) + ' min');
+const num = n => Math.round(n).toLocaleString('en-IN');
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const ZC = ['#E6194B', '#2E9E3F', '#4363D8', '#F58231', '#911EB4', '#1AA7C7', '#D62FBF', '#9A6324', '#3D8F86', '#808000', '#C99700', '#1B9E77', '#D95F02', '#7570B3', '#A6761D', '#F0659A', '#2F7ED8'];
+const ZNAME = { NR: 'Northern', NCR: 'North Central', NER: 'North Eastern', NWR: 'North Western', NFR: 'Northeast Frontier', ER: 'Eastern', ECR: 'East Central', ECoR: 'East Coast', SER: 'South Eastern', SECR: 'South East Central', CR: 'Central', WR: 'Western', WCR: 'West Central', SR: 'Southern', SCR: 'South Central', SWR: 'South Western', KR: 'Konkan', WDFC: 'Western DFC', EDFC: 'Eastern DFC' };
+const CATS = [['prem', 'Rajdhani, Shatabdi, Duronto, Vande Bharat, Tejas'], ['exp', 'Mail, express, superfast'], ['pas', 'Passenger, MEMU, DEMU'], ['sub', 'Suburban'], ['frt', 'Freight'], ['spl', 'Your trains']];
+const CATI = { prem: 0, exp: 1, pas: 2, sub: 3, frt: 4, spl: 5 };
+const ui = { lineMode: 'tracks', trainMode: 'type', show: { pax: true, frt: true, stn: true, lab: true, dfc: true, state: true }, zoneFocus: -1, sel: null, follow: 0, followDef: null, tab: 'desk', running: true, rate: 5, plan: null, scope: 'block', scen: 'normal' };
+const C = {};
+function readTokens() { const cs = getComputedStyle(document.documentElement); for (const k of ['sea', 'land', 'coast', 'stateline', 'statelabel', 'rail', 'rail-dim', 'board', 'board-ink', 'accent', 'good', 'warn', 'bad', 'wdfc', 'edfc', 'ink', 'muted', 'line', 'panel', 't-prem', 't-exp', 't-pas', 't-sub', 't-frt', 't-spl', 'd0', 'd1', 'd2', 'd3', 'u0', 'u1', 'u2', 'u3', 'u4', 'v0', 'v1', 'v2', 'v3', 'v4', 'v5']) C[k] = cs.getPropertyValue('--' + k).trim(); }
+
+// ------------------------------------------------------------------ map view
+const wrap = $('mapwrap'), cB = $('cBase'), cL = $('cLive'), gB = cB.getContext('2d'), gL = cL.getContext('2d');
+let W = 0, H = 0, dpr = 1, baseDirty = true, bucketsDirty = true, frameNo = 0;
+const view = { x: 82.5, y: I.mercY(22.5), k: 20 }, kFit = { v: 20 };
+const SX = new Float32Array(N), SY = new Float32Array(N);
+const sx = wx => (wx - view.x) * view.k + W / 2, sy = wy => (wy - view.y) * view.k + H / 2;
+function fit() { const y0 = I.mercY(37.3), y1 = I.mercY(6.4); view.k = Math.min(W / (97.6 - 67.9) / 1.03, H / (y1 - y0) / 1.03); view.x = (97.6 + 67.9) / 2; view.y = (y0 + y1) / 2; kFit.v = view.k; baseDirty = true; }
+function resize() { const r = wrap.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; const first = !W; W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); for (const c of [cB, cL]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } if (first) fit(); baseDirty = true; }
+function zoomAt(px, py, f) { const wx = (px - W / 2) / view.k + view.x, wy = (py - H / 2) / view.k + view.y; view.k = Math.max(kFit.v * 0.6, Math.min(2600, view.k * f)); view.x = wx - (px - W / 2) / view.k; view.y = wy - (py - H / 2) / view.k; baseDirty = true; }
+function flyTo(wx, wy, k) { view.x = wx; view.y = wy; if (k) view.k = Math.max(view.k, k); baseDirty = true; }
+const geoRing = r => { const a = new Float32Array(r.length); for (let i = 0; i < r.length; i += 2) { a[i] = r[i] / 1000; a[i + 1] = I.mercY(r[i + 1] / 1000); } return a; };
+const outline = D.geo.outline.map(geoRing), states = D.geo.states.map(s => ({ n: s.n, a: s.a, c: [s.c[0], I.mercY(s.c[1])], r: s.r.map(geoRing) }));
+function ringPath(g, a) { g.moveTo(sx(a[0]), sy(a[1])); for (let i = 2; i < a.length; i += 2) g.lineTo(sx(a[i]), sy(a[i + 1])); g.closePath(); }
+
+// edge styling ------------------------------------------------------
+let styles = [], lists = [];
+const utilOf = e => I.planned(e) / I.charted(e);
+function buildBuckets() {
+  const m = ui.lineMode, dim = { c: C['rail-dim'], w: 0.8, a: 0.45 }; let fn;
+  if (m === 'tracks') {
+    styles = [{ c: C['rail-dim'], w: 1 }, { c: C.rail, w: 1.9, inner: 1 }, { c: C.rail, w: 2.7, inner: 1 }, { c: C.rail, w: 3.5, inner: 2 }, { c: C.wdfc, w: 3 }, { c: C.edfc, w: 3 }, { c: C.muted, w: 1.2, dash: [3, 3] }];
+    fn = e => (ekind[e] === 0 ? Math.min(3, etr[e] - 1) : ekind[e] === 1 ? 4 : ekind[e] === 2 ? 5 : 6);
+  } else if (m === 'zone') {
+    styles = []; for (let z = 0; z < I.NZ; z++) { const c = z === 17 ? C.wdfc : z === 18 ? C.edfc : ZC[z]; styles.push({ c, w: 1.2 }, { c, w: 2.3 }); }
+    fn = e => I.zoneOf[eu[e]] * 2 + (etr[e] >= 2 ? 1 : 0);
+  } else if (m === 'util') {
+    styles = [{ c: C.u0, w: 1.1 }, { c: C.u1, w: 1.5 }, { c: C.u2, w: 2.1 }, { c: C.u3, w: 2.7 }, { c: C.u4, w: 3.3 }];
+    fn = e => { const u = utilOf(e); return u < 0.5 ? 0 : u < 0.8 ? 1 : u < 1 ? 2 : u < 1.3 ? 3 : 4; };
+  } else if (m === 'live') {
+    styles = [{ c: C.u0, w: 1.1 }, { c: C.u1, w: 1.6 }, { c: C.u2, w: 2.3 }, { c: C.u3, w: 3 }, { c: C.u4, w: 3.6 }];
+    fn = e => { const p = I.epress[e]; return p < 0.1 ? 0 : p < 0.3 ? 1 : p < 0.6 ? 2 : p < 1 ? 3 : 4; };
+  } else if (m === 'speed') {
+    styles = [{ c: C.v0, w: 1.1 }, { c: C.v1, w: 1.3 }, { c: C.v2, w: 1.6 }, { c: C.v3, w: 2 }, { c: C.v4, w: 2.5 }, { c: C.v5, w: 3 }];
+    fn = e => { const v = evm[e]; return v <= 50 ? 0 : v <= 80 ? 1 : v <= 100 ? 2 : v <= 110 ? 3 : v <= 130 ? 4 : 5; };
+  } else {
+    styles = [{ c: C['rail-dim'], w: 1.2 }, { c: C.accent, w: 2.4 }]; fn = e => esg[e];
+  }
+  styles.push(dim); const dimI = styles.length - 1;
+  lists = styles.map(() => []);
+  for (let e = 0; e < E; e++) {
+    if (!ui.show.dfc && ekind[e] !== 0) continue;
+    let k = fn(e); if (ui.zoneFocus >= 0 && I.zoneOf[eu[e]] !== ui.zoneFocus && I.zoneOf[ev[e]] !== ui.zoneFocus) k = dimI;
+    lists[k].push(e);
+  }
+  bucketsDirty = false;
+}
+const stnMinH = () => { const k = view.k; return I.HK * (k < 28 ? 150 : k < 45 ? 90 : k < 80 ? 40 : k < 140 ? 12 : k < 260 ? 2 : 0); };
+const labMinH = () => { const k = view.k; return I.HK * (k < 28 ? 215 : k < 45 ? 150 : k < 80 ? 75 : k < 140 ? 30 : k < 260 ? 8 : 0); };
+const stnVisible = n => (S.dfc[n] ? ui.show.dfc && (S.jn[n] ? view.k >= 24 : view.k >= 110) : S.h[n] >= stnMinH());
+function drawBase() {
+  if (bucketsDirty) buildBuckets();
+  const g = gB, k = view.k; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = C.sea; g.fillRect(0, 0, W, H);
+  g.beginPath(); for (const r of outline) ringPath(g, r); g.fillStyle = C.land; g.fill('evenodd'); g.strokeStyle = C.coast; g.lineWidth = 1; g.lineJoin = 'round'; g.stroke();
+  if (ui.show.state) { g.beginPath(); for (const s of states) for (const r of s.r) ringPath(g, r); g.strokeStyle = C.stateline; g.lineWidth = 0.8; g.stroke(); }
+  for (let n = 0; n < N; n++) { SX[n] = sx(X[n]); SY[n] = sy(Y[n]); }
+  const wm = Math.max(0.8, Math.min(3.2, 0.8 + Math.log2(k / kFit.v) * 0.33));
+  g.lineCap = 'round';
+  const pass = (list, c, w, dash, a) => {
+    g.beginPath();
+    for (let q = 0; q < list.length; q++) { const e = list[q], a_ = eu[e], b = ev[e], x1 = SX[a_], y1 = SY[a_], x2 = SX[b], y2 = SY[b]; if ((x1 < -20 && x2 < -20) || (x1 > W + 20 && x2 > W + 20) || (y1 < -20 && y2 < -20) || (y1 > H + 20 && y2 > H + 20)) continue; g.moveTo(x1, y1); g.lineTo(x2, y2); }
+    g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.globalAlpha = a || 1; g.stroke(); g.globalAlpha = 1;
+  };
+  const order = styles.map((_, i) => i); order.unshift(order.pop()); // dim first
+  for (const si of order) {
+    const st = styles[si], list = lists[si]; if (!list.length) continue;
+    pass(list, st.c, st.w * wm, st.dash, st.a);
+    if (st.inner && k >= 70) { pass(list, C.land, st.w * wm * (st.inner === 2 ? 0.62 : 0.36)); if (st.inner === 2) pass(list, st.c, st.w * wm * 0.2); }
+  }
+  g.setLineDash([]);
+  // incidents
+  for (const inc of sim.incidents.concat(sim.pending)) { const pend = sim.pending.includes(inc); pass(inc.edges, inc.type === 'block' ? C.bad : C.warn, Math.max(3, 3.4 * wm), [2, 7], pend ? 0.45 : 1); }
+  g.setLineDash([]); g.globalAlpha = 1;
+  // stations
+  if (ui.show.stn) {
+    const r0 = Math.max(1.4, Math.min(4.2, 1.2 + Math.log2(k / kFit.v) * 0.5));
+    g.lineWidth = Math.max(1, r0 * 0.45);
+    for (let n = 0; n < N; n++) {
+      if (!stnVisible(n)) continue; const x = SX[n], y = SY[n]; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+      const r = r0 * (S.h[n] >= 120 * I.HK || S.jn[n] ? 1.5 : S.h[n] >= 30 * I.HK ? 1.15 : 0.85);
+      g.beginPath();
+      if (S.dfc[n]) { g.rect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = C.land; g.strokeStyle = S.dfc[n] === 1 ? C.wdfc : C.edfc; }
+      else if (ui.lineMode === 'zone' && I.interchange[n] && k >= 40) { g.moveTo(x, y - r * 1.6); g.lineTo(x + r * 1.6, y); g.lineTo(x, y + r * 1.6); g.lineTo(x - r * 1.6, y); g.closePath(); g.fillStyle = C.board; g.strokeStyle = C['board-ink']; }
+      else { g.arc(x, y, r, 0, 6.2832); g.fillStyle = C.land; g.strokeStyle = C.rail; }
+      g.fill(); g.stroke();
+    }
+  }
+  // labels
+  if (ui.show.lab) {
+    g.textBaseline = 'middle';
+    if (ui.show.state && k < 75) { g.font = '600 ' + (k < 30 ? 10 : 12) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; g.fillStyle = C.statelabel; g.textAlign = 'center'; for (const s of states) { if (s.a < (k < 30 ? 6 : 1.2)) continue; const t = s.n.toUpperCase(); try { g.letterSpacing = '1.5px'; } catch (e) {} g.fillText(t, sx(s.c[0]), sy(s.c[1])); } try { g.letterSpacing = '0px'; } catch (e) {} }
+    const lm = labMinH(), cand = [];
+    for (let n = 0; n < N; n++) { const show = S.dfc[n] ? (ui.show.dfc && (S.jn[n] ? k >= 60 : k >= 300)) : S.h[n] >= lm; if (!show) continue; const x = SX[n], y = SY[n]; if (x < -40 || x > W + 40 || y < -10 || y > H + 10) continue; cand.push(n); }
+    cand.sort((a, b) => (S.h[b] + S.jn[b] * 50) - (S.h[a] + S.jn[a] * 50));
+    const placed = []; g.textAlign = 'left'; g.lineJoin = 'round';
+    for (const n of cand) {
+      const big = S.h[n] >= 150 * I.HK, fs = big ? 13 : 11.5; g.font = (big ? '700 ' : '600 ') + fs + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
+      const t = S.name[n], w = g.measureText(t).width, x = SX[n] + 6, y = SY[n] - 1, box = [x - 2, y - fs / 2 - 1, x + w + 2, y + fs / 2 + 1];
+      let ok = true; for (const p of placed) if (box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1]) { ok = false; break; }
+      if (!ok) continue; placed.push(box); if (placed.length > 260) break;
+      g.strokeStyle = C.land; g.lineWidth = 3; g.strokeText(t, x, y); g.fillStyle = S.dfc[n] ? (S.dfc[n] === 1 ? C.wdfc : C.edfc) : C.ink; g.fillText(t, x, y);
+    }
+  }
+  baseDirty = false;
+}
+// trains ------------------------------------------------------------
+const pos = [0, 0];
+function trainPos(tr, t) {
+  if (tr.state === 0) { pos[0] = X[tr.node]; pos[1] = Y[tr.node]; return; }
+  const e = tr.ed >> 1, a = (tr.ed & 1) ? ev[e] : eu[e], b = (tr.ed & 1) ? eu[e] : ev[e];
+  let f = tr.state === 2 ? 0.94 : (t - tr.t0) / Math.max(0.01, tr.t1 - tr.t0); f = f < 0 ? 0 : f > 0.94 ? 0.94 : f;
+  pos[0] = X[a] + (X[b] - X[a]) * f; pos[1] = Y[a] + (Y[b] - Y[a]) * f;
+}
+const delayBin = d => (d <= 5 ? 0 : d <= 15 ? 1 : d <= 60 ? 2 : 3);
+let tRender = sim.t;
+function drawLive() {
+  const g = gL, k = view.k, t = tRender; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  // planned route
+  if (ui.plan && ui.plan.ok && (ui.tab === 'planner')) { g.beginPath(); const p = ui.plan.nodes; g.moveTo(sx(X[p[0]]), sy(Y[p[0]])); for (let i = 1; i < p.length; i++) g.lineTo(sx(X[p[i]]), sy(Y[p[i]])); g.strokeStyle = C.board; g.lineWidth = 7; g.globalAlpha = 0.55; g.lineJoin = 'round'; g.stroke(); g.globalAlpha = 1; g.strokeStyle = C['t-spl']; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); }
+  const sel = ui.sel;
+  if (sel && sel.type === 'edge') { g.beginPath(); for (const e of sel.edges) { g.moveTo(sx(X[eu[e]]), sy(Y[eu[e]])); g.lineTo(sx(X[ev[e]]), sy(Y[ev[e]])); } g.strokeStyle = C.board; g.lineWidth = 9; g.globalAlpha = 0.6; g.lineCap = 'round'; g.stroke(); g.globalAlpha = 1; g.strokeStyle = C['board-ink']; g.lineWidth = 1.2; g.stroke(); }
+  if (sel && sel.type === 'station') { const x = sx(X[sel.id]), y = sy(Y[sel.id]); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.strokeStyle = C.board; g.lineWidth = 4; g.stroke(); g.strokeStyle = C['board-ink']; g.lineWidth = 1; g.stroke(); }
+  let selTr = null; if (sel && sel.type === 'train') { selTr = I.findTrain(sel.id); if (selTr) { const d = selTr.def; g.beginPath(); trainPos(selTr, t); g.moveTo(sx(pos[0]), sy(pos[1])); for (let i = selTr.i + 1; i < d.stn.length; i++) g.lineTo(sx(X[d.stn[i]]), sy(Y[d.stn[i]])); g.strokeStyle = C.accent; g.lineWidth = 2.5; g.globalAlpha = 0.8; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; } }
+  const r = Math.max(1.9, Math.min(6.5, 1.9 + Math.log2(k / kFit.v) * 0.95)), byDelay = ui.trainMode === 'delay';
+  const cols = byDelay ? [C.d0, C.d1, C.d2, C.d3] : CATS.map(c => C['t-' + c[0]]);
+  const bx = cols.map(() => []), spl = [];
+  for (const b of sim.B) for (let q = 0; q < b.length; q++) {
+    const tr = b[q]; if (tr.dead) continue; const d = tr.def, frt = d.kind === 1;
+    if (frt ? !ui.show.frt : (d.kind === 0 && !ui.show.pax)) continue;
+    trainPos(tr, t); let x = sx(pos[0]), y = sy(pos[1]); if (x < -8 || x > W + 8 || y < -8 || y > H + 8) continue;
+    if (tr.state === 0 && k > 150) { x += ((tr.id % 5) - 2) * r * 0.9; y += (((tr.id >> 3) % 3) - 1) * r * 0.9; }
+    const ci = byDelay ? delayBin(tr.delay) : CATI[d.cat]; bx[ci].push(x, y, frt ? 1 : 0); if (d.kind === 2) spl.push(x, y);
+  }
+  g.lineWidth = 1;
+  for (let ci = 0; ci < cols.length; ci++) {
+    const a = bx[ci]; if (!a.length) continue; g.fillStyle = cols[ci]; g.beginPath();
+    for (let q = 0; q < a.length; q += 3) { const x = a[q], y = a[q + 1]; if (a[q + 2] || r < 2.6) g.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8); else { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); } }
+    g.fill(); if (r >= 3) { g.strokeStyle = C.land; g.stroke(); }
+  }
+  for (let q = 0; q < spl.length; q += 2) { g.beginPath(); g.arc(spl[q], spl[q + 1], r + 5, 0, 6.2832); g.strokeStyle = C.board; g.lineWidth = 3; g.stroke(); g.strokeStyle = C['board-ink']; g.lineWidth = 1; g.stroke(); }
+  if (selTr) { trainPos(selTr, t); const x = sx(pos[0]), y = sy(pos[1]); g.beginPath(); g.arc(x, y, r + 7, 0, 6.2832); g.strokeStyle = C.accent; g.lineWidth = 2.5; g.stroke(); }
+}
+// hit testing -------------------------------------------------------
+function pick(px, py) {
+  let best = null, bd = 12 * 12;
+  for (const b of sim.B) for (const tr of b) { if (tr.dead) continue; const d = tr.def; if (d.kind === 1 ? !ui.show.frt : (d.kind === 0 && !ui.show.pax)) continue; trainPos(tr, tRender); const dx = sx(pos[0]) - px, dy = sy(pos[1]) - py, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = { type: 'train', id: tr.id }; } }
+  if (best && bd < 64) return best;
+  let bs = null, sd = 10 * 10;
+  for (let n = 0; n < N; n++) { if (!(stnVisible(n) || view.k > 60)) continue; if (S.dfc[n] && !ui.show.dfc) continue; const dx = sx(X[n]) - px, dy = sy(Y[n]) - py, dd = dx * dx + dy * dy; if (dd < sd) { sd = dd; bs = { type: 'station', id: n }; } }
+  if (bs && sd < 49) return bs; if (best) return best; if (bs) return bs;
+  let be = -1, ed = 7 * 7;
+  for (let e = 0; e < E; e++) { if (!ui.show.dfc && ekind[e] !== 0) continue; const x1 = sx(X[eu[e]]), y1 = sy(Y[eu[e]]), x2 = sx(X[ev[e]]), y2 = sy(Y[ev[e]]); if (Math.min(x1, x2) > px + 8 || Math.max(x1, x2) < px - 8 || Math.min(y1, y2) > py + 8 || Math.max(y1, y2) < py - 8) continue; const vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1; let f = ((px - x1) * vx + (py - y1) * vy) / L2; f = f < 0 ? 0 : f > 1 ? 1 : f; const dx = x1 + vx * f - px, dy = y1 + vy * f - py, dd = dx * dx + dy * dy; if (dd < ed) { ed = dd; be = e; } }
+  return be >= 0 ? { type: 'edge', id: be } : null;
+}
+function tipText(h) {
+  if (h.type === 'train') { const tr = I.findTrain(h.id); if (!tr) return ''; return tr.def.no + ' ' + tr.def.name + (tr.delay > 5 ? ' · ' + Math.round(tr.delay) + ' min late' : ''); }
+  if (h.type === 'station') return S.name[h.id] + ' (' + S.code[h.id] + ')';
+  return I.sectionName(h.id) + ' · ' + trackWord(h.id);
+}
+const trackWord = e => (ekind[e] === 3 ? 'DFC link line' : (etr[e] <= 1 ? 'single' : etr[e] === 2 ? 'double' : etr[e] === 3 ? 'triple' : 'quadruple') + ' line');
+// pointer interaction ----------------------------------------------
+const ptrs = new Map(); let dragged = false, pinch = 0, lastTip = 0;
+cL.addEventListener('pointerdown', e => { cL.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); dragged = false; pinch = 0; cL.classList.add('drag'); });
+cL.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { const now = performance.now(); if (now - lastTip > 70 && e.pointerType === 'mouse') { lastTip = now; const h = pick(e.offsetX, e.offsetY), tip = $('tip'); if (h) { tip.textContent = tipText(h); tip.hidden = false; tip.style.left = Math.min(W - tip.offsetWidth - 6, e.offsetX + 14) + 'px'; tip.style.top = Math.max(4, e.offsetY - 30) + 'px'; cL.style.cursor = 'pointer'; } else { tip.hidden = true; cL.style.cursor = ''; } } return; }
+  if (ptrs.size === 1) { const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; if (dragged || Math.abs(dx) + Math.abs(dy) > 4) { dragged = true; view.x -= dx / view.k; view.y -= dy / view.k; p[0] = e.offsetX; p[1] = e.offsetY; baseDirty = true; ui.follow = 0; } }
+  else if (ptrs.size === 2) { p[0] = e.offsetX; p[1] = e.offsetY; const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch); pinch = d; dragged = true; }
+});
+const up = e => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); cL.classList.remove('drag'); pinch = 0; if (!dragged && e.type === 'pointerup') { const h = pick(e.offsetX, e.offsetY); if (h) select(h.type, h.id); else if (ui.sel) { ui.sel = null; ui.follow = 0; renderInspect(true); } } };
+cL.addEventListener('pointerup', up); cL.addEventListener('pointercancel', up);
+cL.addEventListener('pointerleave', () => { $('tip').hidden = true; });
+cL.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))); }, { passive: false });
+cL.addEventListener('keydown', e => { const s = 60 / view.k; if (e.key === 'ArrowLeft') view.x -= s; else if (e.key === 'ArrowRight') view.x += s; else if (e.key === 'ArrowUp') view.y -= s; else if (e.key === 'ArrowDown') view.y += s; else if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, 1.4); else if (e.key === '-') zoomAt(W / 2, H / 2, 1 / 1.4); else return; e.preventDefault(); baseDirty = true; });
+$('zIn').onclick = () => zoomAt(W / 2, H / 2, 1.6); $('zOut').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.6); $('zFit').onclick = () => { ui.follow = 0; fit(); };
+
+// ------------------------------------------------------------------ helpers
+let toastT = 0; function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
+function setTab(name) { ui.tab = name; for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === name); for (const t of ['desk', 'inspect', 'levers', 'planner', 'guide']) $('tab-' + t).hidden = t !== name; if (name === 'desk') renderDesk(); if (name === 'inspect') renderInspect(true); if (name === 'levers') renderLevers(); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+function select(type, id, opt) {
+  opt = opt || {};
+  if (type === 'edge') ui.sel = { type, id, edges: ui.scope === 'section' ? I.chain(id) : [id] }; else ui.sel = { type, id };
+  if (type !== 'train') ui.follow = 0;
+  if (opt.zoom) { if (type === 'station') flyTo(X[id], Y[id], opt.k || 170); else if (type === 'edge') flyTo((X[eu[id]] + X[ev[id]]) / 2, (Y[eu[id]] + Y[ev[id]]) / 2, opt.k || 150); else { const tr = I.findTrain(id); if (tr) { trainPos(tr, sim.t); flyTo(pos[0], pos[1], opt.k || 90); } } }
+  setTab('inspect');
+}
+const pill = (txt, cls) => '<span class="pill ' + (cls || 'n') + '">' + esc(txt) + '</span>';
+const otpCls = v => (v >= 0.9 ? 'good' : v >= 0.75 ? 'warn' : 'bad');
+function trainStatus(tr) {
+  const d = tr.def;
+  if (tr.done) return 'Arrived at ' + S.name[tr.node];
+  if (tr.state === 1) { const e = tr.ed >> 1; return 'Running ' + S.name[d.stn[tr.i]] + ' → ' + S.name[d.stn[tr.i + 1]]; }
+  if (tr.state === 2) return 'Held at signal outside ' + S.name[d.stn[tr.i + 1]];
+  if (tr.yieldEd >= 0 && tr.yieldT && sim.t >= tr.ready) return 'Looped at ' + S.name[tr.node] + ' for a faster train';
+  if (tr.wait && sim.t - tr.wait > 1) return 'At ' + S.name[tr.node] + ', waiting for the section ahead';
+  return 'At ' + S.name[tr.node] + (tr.ready > sim.t ? ', departs ' + fmtT(tr.ready) : '');
+}
+
+// ------------------------------------------------------------------ KPI strip + clock
+function renderKpis() {
+  const k = I.kpi();
+  const tile = (l, v, s, cls) => '<div class="kpi ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
+  $('kpis').innerHTML =
+    tile('Trains running', num(k.pax + k.frt), num(k.pax) + ' passenger · ' + num(k.frt) + ' freight') +
+    tile('On-time arrivals', k.arrivals ? (k.otp * 100).toFixed(1) + '%' : '–', 'within 15 min, last 3 h', k.arrivals ? otpCls(k.otp) : '') +
+    tile('Average lateness', k.arrivals ? k.avgDelay.toFixed(1) + ' min' : '–', num(k.late) + ' trains over 15 min late', k.avgDelay > 15 ? 'bad' : k.avgDelay > 6 ? 'warn' : '') +
+    tile('Waiting for a path', num(k.waiting), 'held at signals or stations', k.waiting > 400 ? 'bad' : k.waiting > 180 ? 'warn' : '') +
+    tile('People on board', (k.people / 1e6).toFixed(2) + ' M', 'demand ' + Math.round(sim.cfg.demand * 100) + '% of normal') +
+    tile('Emergency shunts', num(k.overflow), 'trains forced into full stations', k.overflow > 200 ? 'bad' : k.overflow > 50 ? 'warn' : '');
+}
+function renderClock() { const d = Math.floor(sim.t / 1440); $('clkDay').textContent = DAYS[((d % 7) + 7) % 7] + ' · Day ' + (d + 1); $('clkTime').textContent = fmtT(sim.t); }
+
+// ------------------------------------------------------------------ Desk
+function renderDesk() {
+  if (ui.tab !== 'desk') return;
+  const el = $('tab-desk');
+  if (!el.dataset.built) {
+    el.innerHTML = '<div><h3>On-time arrivals and trains waiting, last 24 h</h3><canvas class="spark" id="spark"></canvas></div><div><h3>Zones</h3><div style="overflow-x:auto"><table class="t" id="zoneT"></table></div><p class="muted" style="font-size:12px;margin-top:4px">Click a zone to isolate it on the map.</p></div><div><h3>Most congested sections now</h3><div class="list" id="hot"></div></div><div><h3>Control log</h3><div class="list log" id="log"></div></div>';
+    el.dataset.built = 1;
+  }
+  // sparkline
+  const c = $('spark'), w = c.clientWidth, h = c.clientHeight; if (w > 10) {
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const hs = sim.hist.slice(-144), L = 34, Rm = 30, T = 6, B = 16, pw = w - L - Rm, ph = h - T - B;
+    g.font = '11px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
+    g.strokeStyle = C.line; g.lineWidth = 1; g.fillStyle = C.muted; g.textAlign = 'right';
+    for (const v of [50, 75, 100]) { const y = T + ph * (1 - (v - 40) / 60); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText(v + '%', L - 4, y); }
+    if (hs.length > 1) {
+      const mw = Math.max(50, ...hs.map(x => x.wait)), xs = i => L + pw * i / 143, off = 144 - hs.length;
+      g.textAlign = 'left'; g.fillStyle = C.warn; g.fillText(String(Math.round(mw)), L + pw + 4, T + 2);
+      g.beginPath(); hs.forEach((p, i) => { const x = xs(i + off), y = T + ph * (1 - p.wait / mw); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = C.warn; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]);
+      g.beginPath(); hs.forEach((p, i) => { const x = xs(i + off), y = T + ph * (1 - (Math.max(40, p.otp * 100) - 40) / 60); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = C.good; g.lineWidth = 2; g.stroke();
+      const lp = hs[hs.length - 1], ly = T + ph * (1 - (Math.max(40, lp.otp * 100) - 40) / 60); g.beginPath(); g.arc(xs(143), ly, 3, 0, 6.2832); g.fillStyle = C.good; g.fill();
+      g.fillStyle = C.muted; g.textAlign = 'left'; g.fillText(fmtT(hs[0].t), L, h - 6); g.textAlign = 'right'; g.fillText('now', L + pw, h - 6);
+      g.textAlign = 'center'; g.fillStyle = C.good; g.fillText('— on time', L + pw * 0.38, h - 6); g.fillStyle = C.warn; g.fillText('- - waiting', L + pw * 0.66, h - 6);
+    }
+  }
+  const zs = I.zoneStats();
+  $('zoneT').innerHTML = '<thead><tr><th>Zone</th><th>Trains</th><th>Waiting</th><th>On time</th><th>Late by</th></tr></thead><tbody>' + zs.map(z => '<tr class="clk' + (ui.zoneFocus === z.z ? ' on' : '') + '" data-act="zone" data-z="' + z.z + '"><td><span class="zdot" style="background:' + (z.z === 17 ? C.wdfc : z.z === 18 ? C.edfc : ZC[z.z]) + '"></span>' + esc(ZNAME[z.name] || z.name) + '</td><td>' + z.trains + '</td><td>' + z.waiting + '</td><td>' + (z.arrivals ? pill(Math.round(z.otp * 100) + '%', otpCls(z.otp)) : '–') + '</td><td>' + (z.arrivals ? z.delay.toFixed(1) : (z.cur ? z.cur.toFixed(1) : '–')) + '</td></tr>').join('') + '</tbody>';
+  const idx = []; for (let e = 0; e < E; e++) if (I.epress[e] > 0.45) idx.push(e); idx.sort((a, b) => I.epress[b] - I.epress[a]);
+  const seen = new Set(), rows = []; for (const e of idx) { const key = Math.min(eu[e], ev[e]); if (seen.has(eu[e]) || seen.has(ev[e])) continue; seen.add(eu[e]); seen.add(ev[e]); rows.push(e); if (rows.length >= 6) break; }
+  $('hot').innerHTML = rows.length ? rows.map(e => '<div class="li clk" data-act="sel-edge" data-e="' + e + '"><span class="g">' + esc(I.sectionName(e)) + '</span><span class="r">' + trackWord(e).replace(' line', '') + '</span>' + pill(I.epress[e] >= 1 ? 'queueing' : 'heavy', I.epress[e] >= 1 ? 'bad' : 'warn') + '</div>').join('') : '<p class="muted">No section is saturated right now.</p>';
+  $('log').innerHTML = sim.log.length ? sim.log.slice(0, 10).map(l => '<div class="li"><span class="r">' + fmtT(l.t) + '</span><span class="g ' + (l.kind === 'bad' ? 'bad' : l.kind === 'good' ? 'good' : '') + '">' + esc(l.msg) + '</span></div>').join('') : '<p class="muted">Nothing to report yet. Incidents, clearances and your own trains are logged here.</p>';
+}
+
+// ------------------------------------------------------------------ Inspect
+function incOn(edges) { return sim.incidents.concat(sim.pending).filter(i => i.edges.some(e => edges.includes(e))); }
+function renderInspect(full) {
+  if (ui.tab !== 'inspect') return;
+  const el = $('tab-inspect'), sel = ui.sel;
+  if (!sel) { el.innerHTML = '<div><h3>Nothing selected</h3><p>Click a train, a station or a line on the map, or use the search box in Map layers.</p></div><div><h3>Busy places to start</h3><div class="chips">' + ['NDLS', 'HWH', 'ET', 'CNB', 'BZA', 'DDU', 'BRC', 'NGP'].map(c => { const n = S.code.indexOf(c); return n < 0 ? '' : '<button class="chip" data-act="sel-station" data-n="' + n + '" data-zoom="1">' + esc(S.name[n]) + '</button>'; }).join('') + '</div></div>'; return; }
+  if (sel.type === 'train') {
+    const tr = I.findTrain(sel.id);
+    if (!tr) { el.innerHTML = '<div><h3>Train finished</h3><p>This train has completed its run and left the network.</p></div>'; ui.follow = 0; return; }
+    const d = tr.def, n = d.stn.length, frt = d.kind === 1 || d.unit !== 'people';
+    let halts = ''; let cnt = 0;
+    for (let j = tr.i + (tr.state === 0 && !tr.done ? 0 : 1); j < n && cnt < 7; j++) { if (!(j === n - 1 || d.dep[j] > d.arr[j])) continue; if (j === tr.i && tr.state !== 0) continue; cnt++; const sch = tr.day0 + (j === tr.i ? d.dep[j] : d.arr[j]); halts += '<tr class="clk" data-act="sel-station" data-n="' + d.stn[j] + '"><td>' + esc(S.name[d.stn[j]]) + '</td><td>' + fmtT(sch) + '</td><td>' + (j === tr.i ? 'here' : fmtT(sch + tr.delay * 0.85)) + '</td></tr>'; }
+    const vlim = tr.state === 1 ? Math.min(d.v, I.vNow(tr.ed >> 1, sim.t)) : 0;
+    el.innerHTML = '<div class="head"><div class="n"><span class="mono">' + esc(d.no) + '</span> ' + esc(d.name) + '</div><div class="c">' + esc(d.tlabel) + ' · ' + esc(S.name[d.stn[0]]) + ' → ' + esc(S.name[d.stn[n - 1]]) + (tr.tag === 'x' ? ' · duplicate path' : '') + '</div></div>' +
+      '<div><div class="progress"><i style="width:' + Math.round(100 * tr.i / (n - 1)) + '%"></i></div><p style="margin-top:6px">' + esc(trainStatus(tr)) + ' ' + pill(tr.delay <= 5 ? 'on time' : Math.round(tr.delay) + ' min late', tr.delay <= 5 ? 'good' : tr.delay <= 15 ? 'warn' : 'bad') + '</p></div>' +
+      '<dl class="kv"><dt>' + (frt ? 'Payload' : 'People on board') + '</dt><dd>' + num(tr.pax) + (frt ? ' ' + esc(d.unit) : ' of ' + num(d.cap) + ' seats') + '</dd>' + (frt ? '' : '<dt>Load</dt><dd>' + pill(Math.round(tr.lf * 100) + '%', tr.lf > 1.4 ? 'bad' : tr.lf > 1 ? 'warn' : 'good') + '</dd>') +
+      '<dt>' + (frt ? 'Wagons' : 'Coaches') + '</dt><dd>' + d.coaches + (d.lengthM ? ' · ' + num(d.lengthM) + ' m' : '') + '</dd><dt>Maximum speed</dt><dd>' + d.v + ' km/h</dd>' + (vlim ? '<dt>Limit on this section</dt><dd>' + vlim + ' km/h</dd>' : '') + '<dt>Priority</dt><dd>' + ['highest', 'high', 'normal', 'low', 'lowest (freight)'][d.prio] + '</dd></dl>' +
+      '<div class="acts"><button class="btn sm accent" data-act="follow">' + (ui.follow === tr.id ? 'Stop following' : 'Follow on map') + '</button>' + (d.kind === 2 ? '<button class="btn sm danger" data-act="remove-train">Withdraw this service</button>' : '') + '</div>' +
+      (halts ? '<div><h3>Next halts</h3><table class="t"><thead><tr><th>Station</th><th>Booked</th><th>Expected</th></tr></thead><tbody>' + halts + '</tbody></table></div>' : '');
+    return;
+  }
+  if (sel.type === 'station') {
+    const n = sel.id, here = I.trainsAt(n), es = I.nodeEdges(n), inc = incOn(es), dfc = S.dfc[n];
+    el.innerHTML = '<div class="sboard"><div class="n">' + esc(S.name[n]) + '</div><div class="c">' + esc(S.code[n]) + (dfc ? '' : ' · ' + esc(ZNAME[D.zones[S.z[n]]] || '') + ' Railway') + '</div></div>' +
+      '<dl class="kv">' + (dfc ? '<dt>Role</dt><dd>' + (S.jn[n] ? 'DFC junction station, linked to Indian Railways' : 'DFC crossing station') + '</dd><dt>Loop length</dt><dd>1,500 m</dd>' : (D.states[S.s[n]] ? '<dt>State</dt><dd>' + esc(D.states[S.s[n]]) + '</dd>' : '') + '<dt>Booked halts per day' + (D.meta.feed && D.meta.feed !== '2016' ? ' (not counting suburban)' : '') + '</dt><dd>' + S.h[n] + '</dd><dt>Trains starting or ending here</dt><dd>' + S.o[n] + '</dd>') +
+      '<dt>Lines converging</dt><dd>' + es.length + (I.interchange[n] ? ' · zone interchange' : '') + '</dd>' +
+      '<dt>Platform and loop lines</dt><dd><span class="stepper"><button data-act="lines" data-d="-1" aria-label="Remove a line">−</button><b>' + ncap[n] + '</b><button data-act="lines" data-d="1" aria-label="Add a line">+</button></span></dd>' +
+      '<dt>Occupied now</dt><dd>' + pill(I.nocc[n] + ' of ' + ncap[n], I.nocc[n] > ncap[n] ? 'bad' : I.nocc[n] >= ncap[n] ? 'warn' : 'good') + '</dd></dl>' +
+      '<div class="acts"><span class="lab">Close the station (blocks every line into it) for</span><button class="btn sm" data-act="close" data-m="60">1 h</button><button class="btn sm" data-act="close" data-m="240">4 h</button><button class="btn sm" data-act="close" data-m="720">12 h</button>' + inc.map(i => '<button class="btn sm danger" data-act="clear-inc" data-i="' + sim.incidents.concat(sim.pending).indexOf(i) + '">Reopen now</button>').join('') + '</div>' +
+      (dfc ? '' : '<div class="acts"><button class="btn sm" data-act="plan-from">Plan a train from here</button><button class="btn sm" data-act="plan-to">Plan a train to here</button></div>') +
+      '<div><h3>Trains here now</h3><div class="list">' + (here.length ? here.slice(0, 14).map(tr => '<div class="li clk" data-act="sel-train" data-id="' + tr.id + '"><span class="r">' + esc(tr.def.no) + '</span><span class="g">' + esc(tr.def.name) + '</span><span class="r">' + (tr.done ? 'ended' : tr.ready > sim.t ? 'dep ' + fmtT(tr.ready) : 'waiting') + '</span></div>').join('') : '<p class="muted">No train standing here at the moment.</p>') + '</div></div>';
+    return;
+  }
+  // edge
+  const e = sel.id, list = sel.edges, km = list.reduce((a, x) => a + elen[x], 0), ends = I.chainEnds(list), ch = I.chain(e), inc = incOn(list), on = I.trainsOn(e);
+  const u = utilOf(e), k = ekind[e], cls = u >= 1 ? 'bad' : u >= 0.8 ? 'warn' : 'good';
+  const chKm = ch.reduce((a, x) => a + elen[x], 0), chEnds = I.chainEnds(ch);
+  el.innerHTML = '<div class="head"><div class="n">' + esc(I.sectionName(e)) + '</div><div class="c">' + (k === 1 ? 'Western Dedicated Freight Corridor' : k === 2 ? 'Eastern Dedicated Freight Corridor' : k === 3 ? 'Link between Indian Railways and the DFC' : esc(ZNAME[D.zones[I.zoneOf[eu[e]]]]) + ' Railway' + (I.zoneOf[eu[e]] !== I.zoneOf[ev[e]] ? ' / ' + esc(ZNAME[D.zones[I.zoneOf[ev[e]]]]) + ' (zone boundary)' : '')) + ' · ' + elen[e].toFixed(1) + ' km block</div></div>' +
+    '<div class="acts"><span class="lab">Changes below apply to</span><div class="seg"><button data-act="scope" data-s="block" aria-pressed="' + (ui.scope === 'block') + '">This block</button><button data-act="scope" data-s="section" aria-pressed="' + (ui.scope === 'section') + '">Whole section · ' + ch.length + ' blocks, ' + Math.round(chKm) + ' km</button></div>' + (ui.scope === 'section' ? '<span class="lab">' + esc(S.name[chEnds[0]]) + ' to ' + esc(S.name[chEnds[1]]) + '</span>' : '') + '</div>' +
+    '<dl class="kv"><dt>Running lines</dt><dd><span class="stepper"><button data-act="trk" data-d="-1" aria-label="Remove a track">−</button><b>' + etr[e] + '</b><button data-act="trk" data-d="1" aria-label="Add a track">+</button></span></dd>' +
+    '<dt>Signalling</dt><dd><div class="seg"><button data-act="sig" data-v="0" aria-pressed="' + (esg[e] === 0) + '">Absolute block</button><button data-act="sig" data-v="1" aria-pressed="' + (esg[e] === 1) + '">Automatic</button></div></dd>' +
+    '<dt>Speed limit</dt><dd><select data-chg="speed" id="selSpeed">' + [30, 50, 80, 100, 110, 130, 160].map(v => '<option' + (v === evm[e] ? ' selected' : '') + '>' + v + '</option>').join('') + (([30, 50, 80, 100, 110, 130, 160].includes(evm[e])) ? '' : '<option selected>' + evm[e] + '</option>') + '</select> km/h' + (I.vNow(e, sim.t) < evm[e] ? ' ' + pill('now ' + I.vNow(e, sim.t), 'warn') : '') + '</dd>' +
+    '<dt>Traction</dt><dd>' + (k === 1 ? '25 kV AC, high-rise wire' : '25 kV AC (assumed)') + '</dd>' +
+    '<dt>Booked trains per day</dt><dd>' + Math.round(I.epax[e] * (1 + sim.cfg.clone / 100)) + ' passenger · ' + Math.round(I.efrt[e] * sim.cfg.freight) + ' freight' + (I.ecustom[e] ? ' · ' + I.ecustom[e] + ' yours' : '') + '</dd>' +
+    '<dt>Charted capacity</dt><dd>' + I.charted(e) + ' per day</dd><dt>Planned load</dt><dd>' + pill(Math.round(u * 100) + '%', cls) + '</dd>' +
+    '<dt>In the block now</dt><dd>' + on.length + ' of ' + (etr[e] <= 1 ? I.blocksOf(e) : I.dirCap(e) * 2) + ' slots</dd></dl>' +
+    '<div class="acts"><span class="lab">Block the line (accident, flood, maintenance) for</span><button class="btn sm" data-act="block" data-m="30">30 min</button><button class="btn sm" data-act="block" data-m="120">2 h</button><button class="btn sm" data-act="block" data-m="360">6 h</button><span class="lab">Impose a 30 km/h caution for</span><button class="btn sm" data-act="tsr" data-m="180">3 h</button><button class="btn sm" data-act="tsr" data-m="720">12 h</button>' + inc.map(i => '<button class="btn sm danger" data-act="clear-inc" data-i="' + sim.incidents.concat(sim.pending).indexOf(i) + '">Lift: ' + esc(i.short || i.type) + '</button>').join('') + '</div>' +
+    (on.length ? '<div><h3>Trains in this block</h3><div class="list">' + on.map(tr => '<div class="li clk" data-act="sel-train" data-id="' + tr.id + '"><span class="r">' + esc(tr.def.no) + '</span><span class="g">' + esc(tr.def.name) + '</span><span class="r">' + (tr.state === 2 ? 'held' : '→ ' + esc(S.code[tr.def.stn[tr.i + 1]])) + '</span></div>').join('') + '</div></div>' : '');
+}
+
+// ------------------------------------------------------------------ Levers
+function renderLevers() {
+  const el = $('tab-levers'), c = sim.cfg;
+  if (!el.dataset.built) {
+    el.innerHTML = '<div><h3>Load the network</h3><div style="display:grid;gap:12px">' +
+      '<div class="slider"><div class="top"><label for="slDemand">Passenger demand</label><b class="mono" id="vDemand"></b></div><input type="range" id="slDemand" min="50" max="250" step="10"><small>Above 100% trains are crowded and every halt takes longer.</small></div>' +
+      '<div class="slider"><div class="top"><label for="slClone">Extra passenger trains</label><b class="mono" id="vClone"></b></div><input type="range" id="slClone" min="0" max="100" step="5"><small>Runs a duplicate of that share of the timetable 25 minutes behind the original.</small></div>' +
+      '<div class="slider"><div class="top"><label for="slFreight">Freight volume</label><b class="mono" id="vFreight"></b></div><input type="range" id="slFreight" min="0" max="500" step="25"><small>Scales the 25 modelled goods flows. Freight has the lowest priority and is looped for everything else.</small></div>' +
+      '<label class="fld"><span>Day-to-day disruptions</span><select id="selDisrupt"><option value="0">None (perfect day)</option><option value="1">Typical</option><option value="2">Bad day</option></select></label>' +
+      '<label class="chk"><input type="checkbox" id="chkFog"> Dense fog on the northern plains, 22:00 to 09:00 (60 km/h)</label></div></div>' +
+      '<div><h3>Active incidents</h3><div class="list" id="incList"></div></div>' +
+      '<div><h3>Your changes to the network</h3><p id="editSum" class="muted"></p><div class="acts" style="margin-top:6px"><button class="btn sm" data-act="undo-edits">Restore the original network</button></div></div>' +
+      '<div><h3>Your trains</h3><div class="list" id="custList"></div></div>';
+    el.dataset.built = 1;
+    $('slDemand').oninput = e => { c.demand = e.target.value / 100; I.refreshLoads(); renderLevers(); };
+    $('slClone').oninput = e => { c.clone = +e.target.value; renderLevers(); }; $('slClone').onchange = () => { I.replan(); bucketsDirty = baseDirty = true; };
+    $('slFreight').oninput = e => { c.freight = e.target.value / 100; renderLevers(); }; $('slFreight').onchange = () => { I.replan(); bucketsDirty = baseDirty = true; };
+    $('selDisrupt').onchange = e => { c.disrupt = +e.target.value; };
+    $('chkFog').onchange = e => { c.fog = e.target.checked; I.logEv(c.fog ? 'Fog working imposed on the northern plains at night' : 'Fog working withdrawn', c.fog ? 'bad' : 'good'); };
+  }
+  $('slDemand').value = c.demand * 100; $('vDemand').textContent = Math.round(c.demand * 100) + '%';
+  $('slClone').value = c.clone; $('vClone').textContent = '+' + c.clone + '%';
+  $('slFreight').value = c.freight * 100; $('vFreight').textContent = Math.round(c.freight * 100) + '%';
+  $('selDisrupt').value = c.disrupt; $('chkFog').checked = c.fog;
+  const all = sim.incidents.concat(sim.pending);
+  $('incList').innerHTML = all.length ? all.map((i, q) => '<div class="li"><span class="g">' + esc(i.label) + '</span><span class="r">' + (i.start && i.start > sim.t ? 'from ' + fmtT(i.start) : 'until ' + fmtT(i.until)) + '</span><button class="btn sm" data-act="clear-inc" data-i="' + q + '">Lift</button></div>').join('') : '<p class="muted">None. Select a line or station on the map to block it or impose a speed caution.</p>';
+  let de = 0, ds = 0, dv = 0, dn = 0; for (let e = 0; e < E; e++) { if (etr[e] !== I.baseTr[e]) de++; if (esg[e] !== I.baseSg[e]) ds++; if (evm[e] !== I.baseVm[e]) dv++; } for (let n = 0; n < N; n++) if (ncap[n] !== I.baseCap[n]) dn++;
+  $('editSum').textContent = de + ds + dv + dn ? [de && de + ' blocks with changed track count', ds && ds + ' with changed signalling', dv && dv + ' with changed speed', dn && dn + ' stations with changed lines'].filter(Boolean).join(', ') + '.' : 'None yet. Select a line or station on the map to add tracks, change signalling or speed, or add platform lines.';
+  $('custList').innerHTML = sim.custom.length ? sim.custom.map((cu, q) => '<div class="li"><span class="r">' + esc(cu.def.no) + '</span><span class="g">' + esc(cu.def.name) + '</span><span class="r">' + cu.count + '× ' + fmtT(cu.dep) + '</span><button class="btn sm danger" data-act="remove-custom" data-i="' + q + '">Withdraw</button></div>').join('') : '<p class="muted">None. Build one in the Planner tab.</p>';
+}
+
+// ------------------------------------------------------------------ autocomplete
+const stnIdx = []; for (let n = 0; n < N; n++) if (!S.dfc[n] || S.jn[n]) stnIdx.push({ n, c: S.code[n].toUpperCase(), l: S.name[n].toLowerCase(), h: S.h[n] + (S.jn[n] ? 40 : 0) });
+function searchStations(q, lim) { q = q.trim(); if (!q) return []; const U = q.toUpperCase(), l = q.toLowerCase(), out = []; for (const s of stnIdx) { let r = s.c === U ? 0 : s.l.startsWith(l) ? 1 : s.c.startsWith(U) ? 2 : s.l.includes(l) ? 3 : -1; if (r < 0) continue; out.push([r, -s.h, s.n]); } out.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return out.slice(0, lim || 7).map(x => x[2]); }
+function attachSearch(input, onPick, withTrains) {
+  const box = document.createElement('div'); box.className = 'ac'; box.hidden = true; input.parentElement.appendChild(box); let items = [];
+  const close = () => { box.hidden = true; };
+  input.addEventListener('input', () => {
+    const q = input.value; items = searchStations(q, 7).map(n => ({ n, label: S.name[n], sub: S.code[n] }));
+    if (withTrains && q.trim().length >= 3) { const l = q.trim().toLowerCase(); let c = 0; for (const d of I.defs) { if (d.no.startsWith(l) || d.name.toLowerCase().includes(l)) { items.push({ def: d, label: d.no + ' ' + d.name, sub: 'train' }); if (++c >= 5) break; } } }
+    box.innerHTML = items.map((it, i) => '<div data-i="' + i + '"><span>' + esc(it.label) + '</span><small>' + esc(it.sub) + '</small></div>').join(''); box.hidden = !items.length;
+  });
+  box.addEventListener('pointerdown', e => { const d = e.target.closest('[data-i]'); if (!d) return; e.preventDefault(); const it = items[+d.dataset.i]; close(); onPick(it, input); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && items.length) { e.preventDefault(); close(); onPick(items[0], input); } else if (e.key === 'Escape') close(); });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+}
+attachSearch($('mapSearch'), (it, input) => {
+  input.value = '';
+  if (it.def) { let tr = null; for (const b of sim.B) for (const x of b) if (x.def === it.def && !x.dead) tr = tr || x; if (tr) { select('train', tr.id, { zoom: true }); ui.follow = tr.id; } else toast(it.def.no + ' is not on the network right now. It leaves ' + S.name[it.def.stn[0]] + ' at ' + fmtT(it.def.dep[0]) + '.'); }
+  else select('station', it.n, { zoom: true });
+}, true);
+
+// ------------------------------------------------------------------ Planner
+const pl = { from: -1, to: -1 };
+const PRESETS = [
+  { label: '50-coach special, Mumbai → Delhi via the Western DFC', from: 'BDTS', to: 'NZM', type: 'spl', coaches: 50, pref: 'wdfc' },
+  { label: 'Same train on the ordinary main line', from: 'BDTS', to: 'NZM', type: 'spl', coaches: 50, pref: 'ir' },
+  { label: 'Coal relief, Dhanbad → Ludhiana via the Eastern DFC', from: 'DHN', to: 'LDH', type: 'frt', coaches: 116, pref: 'edfc' },
+  { label: 'Ten extra expresses, Howrah → New Delhi', from: 'HWH', to: 'NDLS', type: 'exp', coaches: 22, pref: 'ir', count: 10, headway: 20 }
+];
+function renderPlanner() {
+  const el = $('tab-planner');
+  el.innerHTML = '<div><h3>Plan a train of your own</h3><div class="form">' +
+    '<label class="w2"><span>From</span><input type="text" id="plFrom" autocomplete="off" placeholder="Station name or code"></label>' +
+    '<label class="w2"><span>To</span><input type="text" id="plTo" autocomplete="off" placeholder="Station name or code"></label>' +
+    '<label><span>Service</span><select id="plType"><option value="spl">Special passenger</option><option value="exp">Express</option><option value="frt">Freight</option></select></label>' +
+    '<label><span id="plCoLab">Coaches</span><input type="number" id="plCoaches" min="4" max="130" value="22"></label>' +
+    '<label class="w2"><span>Route</span><select id="plPref"><option value="ir">Indian Railways main lines only</option><option value="wdfc">Use the Western DFC wherever possible</option><option value="edfc">Use the Eastern DFC wherever possible</option><option value="auto">Whatever is quickest</option></select></label>' +
+    '<label><span>Departs at</span><input type="time" id="plDep"></label><label><span>Runs daily</span><select id="plDaily"><option value="0">One day only</option><option value="1">Every day</option></select></label>' +
+    '<label><span>How many trains</span><input type="number" id="plCount" min="1" max="60" value="1"></label><label><span>Minutes apart</span><input type="number" id="plHead" min="5" max="240" value="30"></label>' +
+    '</div><div class="acts" style="margin-top:10px"><button class="btn accent" data-act="plan">Plan route</button><button class="btn" data-act="plan-add" id="plAdd" disabled>Add to timetable</button></div></div>' +
+    '<div><h3>Worked examples</h3><div class="chips">' + PRESETS.map((p, i) => '<button class="chip" data-act="preset" data-i="' + i + '">' + esc(p.label) + '</button>').join('') + '</div></div><div id="plOut" style="display:grid;gap:14px"></div>';
+  attachSearch($('plFrom'), (it, inp) => { pl.from = it.n; inp.value = S.name[it.n] + ' (' + S.code[it.n] + ')'; });
+  attachSearch($('plTo'), (it, inp) => { pl.to = it.n; inp.value = S.name[it.n] + ' (' + S.code[it.n] + ')'; });
+  $('plType').onchange = e => { $('plCoLab').textContent = e.target.value === 'frt' ? 'Wagons' : 'Coaches'; };
+  $('plDep').value = fmtT(Math.ceil((sim.t + 20) / 5) * 5);
+}
+function setPlanEnd(which, n) { pl[which] = n; $(which === 'from' ? 'plFrom' : 'plTo').value = S.name[n] + ' (' + S.code[n] + ')'; }
+function doPlan() {
+  const out = $('plOut');
+  if (pl.from < 0 || pl.to < 0 || pl.from === pl.to) { out.innerHTML = '<p class="note">Choose two different stations from the suggestions first.</p>'; ui.plan = null; $('plAdd').disabled = true; return; }
+  const o = { from: pl.from, to: pl.to, type: $('plType').value, coaches: Math.max(4, Math.min(130, +$('plCoaches').value || 22)), pref: $('plPref').value };
+  const p = I.planRoute(o); ui.plan = p; $('plAdd').disabled = !p.ok;
+  if (!p.ok) { out.innerHTML = '<p class="note">' + esc(p.msg) + '</p>'; return; }
+  const segC = c => (c === 'WDFC' ? C.wdfc : c === 'EDFC' ? C.edfc : c === 'link' ? C.muted : C.rail), frt = o.type === 'frt';
+  const seg = p.segs.filter(s => s.cls !== 'link');
+  let h = '<div><h3>Route</h3><div class="head"><div class="n">' + num(p.km) + ' km · about ' + fmtDur(p.min) + '</div><div class="c">' + num(p.lengthM) + ' m train, ' + p.locos + ' locomotive' + (p.locos > 1 ? 's' : '') + (p.dfcKm ? ' · ' + Math.round(100 * p.dfcKm / p.km) + '% on the freight corridor' : '') + '</div></div>' +
+    '<div class="strip" style="margin:8px 0" role="img" aria-label="Share of the route on each kind of line">' + p.segs.map(s => '<i style="flex:' + Math.max(0.5, s.km) + ';background:' + segC(s.cls) + '" title="' + esc(s.cls) + '"></i>').join('') + '</div>' +
+    '<table class="t"><thead><tr><th>Leg</th><th>km</th><th>Time</th><th>Peak load</th></tr></thead><tbody>' + seg.map(s => '<tr><td><span class="zdot" style="background:' + segC(s.cls) + '"></span>' + (s.cls === 'IR' ? '' : '<b>' + s.cls + '</b> ') + esc(S.name[s.from]) + ' → ' + esc(S.name[s.to]) + '</td><td>' + Math.round(s.km) + '</td><td>' + fmtDur(s.min) + '</td><td>' + pill(Math.round(s.maxLoad * 100) + '%', s.maxLoad >= 1 ? 'bad' : s.maxLoad >= 0.8 ? 'warn' : 'good') + '</td></tr>').join('') + '</tbody></table></div>';
+  if (p.haltNotes.length) h += '<div><h3>Operating halts</h3><div class="list">' + p.haltNotes.map(x => '<div class="li"><span class="g" style="white-space:normal"><b>' + esc(S.name[p.nodes[x[0]]]) + '</b> · ' + esc(x[1]) + '</span><span class="r">' + p.halts.get(x[0]) + ' min</span></div>').join('') + '</div></div>';
+  h += '<div><h3>Feasibility</h3><div class="chk-l">' + p.checks.map(c => '<div class="ck ' + c.level + '"><span class="ic">' + (c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '×') + '</span><span><b>' + esc(c.title) + '</b>' + esc(c.text) + '</span></div>').join('') + '</div></div>';
+  for (const [key, title] of [['origin', 'Where to load it'], ['dest', 'Where to unload it']]) {
+    const t = p.terminals[key]; if (!t || !t.list || !t.list.length) continue;
+    h += '<div><h3>' + title + ': terminals near ' + esc(S.name[key === 'origin' ? o.from : o.to]) + '</h3><p class="muted" style="font-size:12.5px;margin-bottom:6px">Ranked by rail distance to the corridor junction at ' + esc(S.name[t.anchor]) + ' and by how hard each platform line already works.</p><table class="t"><thead><tr><th>Terminal</th><th>Feeder km</th><th>Lines</th><th>Halts per line</th></tr></thead><tbody>' +
+      t.list.map((x, i) => '<tr class="clk" data-act="pl-use" data-w="' + (key === 'origin' ? 'from' : 'to') + '" data-n="' + x.n + '"><td>' + (i < 2 ? '<b>' : '') + esc(S.name[x.n]) + (i < 2 ? '</b>' : '') + (x.chosen ? ' ' + pill('chosen', 'n') : '') + (x.note ? '<div class="muted" style="font-size:12px;white-space:normal">' + esc(x.note) + '</div>' : '') + '</td><td>' + Math.round(x.feeder) + '</td><td>' + x.lines + '</td><td>' + x.load.toFixed(0) + '</td></tr>').join('') + '</tbody></table></div>';
+  }
+  if (p.terminals.origin && p.terminals.origin.list && p.terminals.origin.list.length > 1 && !frt && o.coaches > 26) { const a = p.terminals.origin.list, b = p.terminals.dest && p.terminals.dest.list || []; h += '<p class="note">Suggested working: load one portion at ' + esc(S.name[a[0].n]) + ' and one at ' + esc(S.name[a[1].n]) + ', couple them in the 1,500 m loop at the corridor junction, and split again at the far end' + (b.length > 1 ? ' for ' + esc(S.name[b[0].n]) + ' and ' + esc(S.name[b[1].n]) : '') + '. Click a terminal to re-plan from or to it. Mumbai suburban trains are not in the source timetable, so Mumbai platform pressure is understated.</p>'; }
+  out.innerHTML = h;
+  const xs = p.nodes.map(n => X[n]), ys = p.nodes.map(n => Y[n]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  view.x = (x0 + x1) / 2; view.y = (y0 + y1) / 2; view.k = Math.max(kFit.v * 0.8, Math.min(W / Math.max(0.5, x1 - x0), H / Math.max(0.5, y1 - y0)) * 0.8); ui.follow = 0; baseDirty = true;
+}
+let custNo = 1;
+function addPlan() {
+  const p = ui.plan; if (!p || !p.ok) return; const o = p.o, tm = ($('plDep').value || '00:00').split(':'), dep = (+tm[0]) * 60 + (+tm[1]);
+  const count = Math.max(1, Math.min(60, +$('plCount').value || 1)), no = '0' + String(9000 + custNo++);
+  const def = I.addPlanned(p, { no, name: S.name[o.from] + ' – ' + S.name[o.to] + (o.type === 'frt' ? ' goods' : o.type === 'spl' ? ' Special' : ' Express'), dep, count, headway: +$('plHead').value || 30, daily: $('plDaily').value === '1' });
+  ui.followDef = def; bucketsDirty = baseDirty = true; toast(no + ' is in the timetable for ' + fmtT(dep) + '. The map will follow it when it starts.'); $('plAdd').disabled = true;
+}
+function applyPreset(p) {
+  setPlanEnd('from', S.code.indexOf(p.from)); setPlanEnd('to', S.code.indexOf(p.to)); $('plType').value = p.type; $('plCoLab').textContent = p.type === 'frt' ? 'Wagons' : 'Coaches'; $('plCoaches').value = p.coaches; $('plPref').value = p.pref; $('plCount').value = p.count || 1; $('plHead').value = p.headway || 30; $('plDep').value = fmtT(Math.ceil((sim.t + 20) / 5) * 5); doPlan();
+}
+
+// ------------------------------------------------------------------ actions
+function applyEdit(fn, what) { const sel = ui.sel; if (!sel || sel.type !== 'edge') return; for (const e of sel.edges) fn(e); bucketsDirty = baseDirty = true; I.logEv(what + ': ' + I.sectionName(sel.id) + (sel.edges.length > 1 ? ' and ' + (sel.edges.length - 1) + ' more blocks' : ''), 'info'); renderInspect(true); }
+const ACT = {
+  'sel-train': d => select('train', +d.id), 'sel-station': d => select('station', +d.n, { zoom: !!d.zoom }), 'sel-edge': d => select('edge', +d.e, { zoom: true }),
+  zone: d => { const z = +d.z; ui.zoneFocus = ui.zoneFocus === z ? -1 : z; if (ui.zoneFocus >= 0 && ui.lineMode !== 'zone') { ui.lineMode = 'zone'; $('lineMode').value = 'zone'; renderLegend(); } bucketsDirty = baseDirty = true; renderDesk(); },
+  scope: d => { ui.scope = d.s; if (ui.sel && ui.sel.type === 'edge') ui.sel.edges = ui.scope === 'section' ? I.chain(ui.sel.id) : [ui.sel.id]; renderInspect(true); },
+  trk: d => applyEdit(e => { etr[e] = Math.max(1, Math.min(4, etr[e] + (+d.d))); }, +d.d > 0 ? 'Track added' : 'Track removed'),
+  sig: d => applyEdit(e => { esg[e] = +d.v; }, +d.v ? 'Automatic signalling commissioned' : 'Reverted to absolute block'),
+  lines: d => { const n = ui.sel.id; ncap[n] = Math.max(1, Math.min(40, ncap[n] + (+d.d))); renderInspect(true); },
+  block: d => { const s = ui.sel, m = +d.m; I.addIncident({ type: 'block', edges: s.edges.slice(), until: sim.t + m, label: 'Line blocked: ' + I.sectionName(s.id) + ' (' + fmtDur(m) + ')', short: 'block' }); baseDirty = true; renderInspect(true); },
+  tsr: d => { const s = ui.sel, m = +d.m; I.addIncident({ type: 'tsr', v: 30, edges: s.edges.slice(), until: sim.t + m, label: '30 km/h caution: ' + I.sectionName(s.id) + ' (' + fmtDur(m) + ')', short: 'caution' }); baseDirty = true; renderInspect(true); },
+  close: d => { const n = ui.sel.id, m = +d.m; I.addIncident({ type: 'block', edges: I.nodeEdges(n), until: sim.t + m, label: S.name[n] + ' closed (' + fmtDur(m) + ')', short: 'closure' }); baseDirty = true; renderInspect(true); },
+  'clear-inc': d => { const all = sim.incidents.concat(sim.pending), inc = all[+d.i]; if (!inc) return; if (sim.pending.includes(inc)) sim.pending = sim.pending.filter(x => x !== inc); else { I.clearIncident(inc); I.logEv('Lifted early: ' + inc.label, 'good'); } baseDirty = true; renderInspect(true); renderLevers(); },
+  follow: () => { const s = ui.sel; ui.follow = ui.follow === s.id ? 0 : s.id; if (ui.follow) view.k = Math.max(view.k, 70); renderInspect(true); },
+  'remove-train': () => { const tr = I.findTrain(ui.sel.id); if (tr) { I.removeCustom(tr.def); ui.sel = null; bucketsDirty = baseDirty = true; renderInspect(true); } },
+  'remove-custom': d => { const cu = sim.custom[+d.i]; if (cu) { I.removeCustom(cu.def); bucketsDirty = baseDirty = true; renderLevers(); } },
+  'undo-edits': () => { etr.set(I.baseTr); esg.set(I.baseSg); evm.set(I.baseVm); ncap.set(I.baseCap); bucketsDirty = baseDirty = true; I.logEv('Network restored to its original layout', 'info'); renderLevers(); },
+  'plan-from': () => { const n = ui.sel.id; setTab('planner'); setPlanEnd('from', n); }, 'plan-to': () => { const n = ui.sel.id; setTab('planner'); setPlanEnd('to', n); },
+  'hide-banner': () => { $('banner').hidden = true; },
+  plan: doPlan, 'plan-add': addPlan, preset: d => applyPreset(PRESETS[+d.i]), 'pl-use': d => { setPlanEnd(d.w, +d.n); doPlan(); }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = ACT[el.dataset.act]; if (f) f(el.dataset, el); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.chg === 'speed') { const v = +e.target.value; applyEdit(x => { evm[x] = v; }, 'Speed limit set to ' + v + ' km/h'); } });
+
+// ------------------------------------------------------------------ legend + layer controls
+function renderLegend() {
+  const m = ui.lineMode, sw = (c, w, dash) => '<span class="sw" style="border-top:' + w + 'px ' + (dash ? 'dashed' : 'solid') + ' ' + c + '"></span>'; let h = '';
+  if (m === 'tracks') h = '<h4>Lines</h4>' + [[C['rail-dim'], 1.5, 'Single line'], [C.rail, 3, 'Double line'], [C.rail, 5, 'Triple or quadruple']].map(x => '<div class="it">' + sw(x[0], x[1]) + x[2] + '</div>').join('') + '<div class="it">' + sw(C.wdfc, 4) + 'Western DFC</div><div class="it">' + sw(C.edfc, 4) + 'Eastern DFC</div>';
+  else if (m === 'zone') h = '<h4>Railway zones</h4><div class="cols">' + D.zones.map((z, i) => '<div class="it clk' + (ui.zoneFocus >= 0 && ui.zoneFocus !== i ? ' off' : '') + '" data-act="zone" data-z="' + i + '">' + sw(i === 17 ? C.wdfc : i === 18 ? C.edfc : ZC[i], 4) + esc(z) + '</div>').join('') + '</div><div class="it"><span class="sw dia" style="background:' + C.board + ';outline:1px solid ' + C['board-ink'] + '"></span>Zone interchange point</div>';
+  else if (m === 'util') h = '<h4>Booked trains ÷ charted capacity</h4>' + [['u0', 'under 50%'], ['u1', '50–80%'], ['u2', '80–100%'], ['u3', '100–130%'], ['u4', 'over 130%']].map((x, i) => '<div class="it">' + sw(C[x[0]], 2 + i) + x[1] + '</div>').join('');
+  else if (m === 'live') h = '<h4>Congestion right now</h4>' + [['u0', 'clear'], ['u1', 'light'], ['u2', 'busy'], ['u3', 'heavy'], ['u4', 'trains queueing']].map((x, i) => '<div class="it">' + sw(C[x[0]], 2 + i) + x[1] + '</div>').join('');
+  else if (m === 'speed') h = '<h4>Speed limit, km/h</h4><div class="cols">' + [['v0', '50 or less'], ['v1', '80'], ['v2', '100'], ['v3', '110'], ['v4', '130'], ['v5', '160']].map((x, i) => '<div class="it">' + sw(C[x[0]], 2 + i * 0.6) + x[1] + '</div>').join('') + '</div>';
+  else h = '<h4>Signalling</h4><div class="it">' + sw(C['rail-dim'], 2) + 'Absolute block: one train per block</div><div class="it">' + sw(C.accent, 4) + 'Automatic: trains follow closely</div>';
+  h += '<div class="it">' + sw(C.bad, 4, 1) + 'Blocked</div><div class="it">' + sw(C.warn, 4, 1) + 'Speed caution</div><hr><h4>Trains</h4>';
+  if (ui.trainMode === 'type') h += CATS.map(c => '<div class="it"><span class="sw ' + (c[0] === 'frt' ? 'sq' : 'dot') + '" style="background:' + C['t-' + c[0]] + (c[0] === 'spl' ? ';outline:2px solid ' + C.board + ';outline-offset:1px' : '') + '"></span>' + c[1] + '</div>').join('');
+  else h += [['d0', 'On time (5 min or less)'], ['d1', '5–15 min late'], ['d2', '15–60 min late'], ['d3', 'Over an hour late']].map(x => '<div class="it"><span class="sw dot" style="background:' + C[x[0]] + '"></span>' + x[1] + '</div>').join('') + '<div class="it muted">Squares are freight</div>';
+  const lg = $('legend'), wasOpen = lg.firstElementChild ? lg.firstElementChild.open : !window.matchMedia('(max-width: 860px)').matches;
+  lg.innerHTML = '<details' + (wasOpen ? ' open' : '') + '><summary>Legend</summary><div class="lgin">' + h + '</div></details>';
+}
+$('lineMode').onchange = e => { ui.lineMode = e.target.value; if (ui.lineMode !== 'zone') ui.zoneFocus = -1; bucketsDirty = baseDirty = true; renderLegend(); };
+$('trainMode').onchange = e => { ui.trainMode = e.target.value; renderLegend(); };
+for (const [id, k] of [['lyPax', 'pax'], ['lyFrt', 'frt'], ['lyStn', 'stn'], ['lyLab', 'lab'], ['lyDfc', 'dfc'], ['lyState', 'state']]) $(id).onchange = e => { ui.show[k] = e.target.checked; bucketsDirty = baseDirty = true; };
+
+// ------------------------------------------------------------------ scenarios
+const SCEN = [
+  { id: 'normal', name: 'Typical day', desc: '' },
+  { id: 'fog', name: 'Winter fog, northern plains', desc: 'Fog working from 22:00 to 09:00: 60 km/h across the Indo-Gangetic plain. Watch lateness build overnight and how long the morning takes to recover.', cfg: { fog: true }, t0: 20 * 60 },
+  { id: 'itarsi', name: 'Itarsi junction shut for 6 hours', desc: 'At 08:00 the junction where the north–south and east–west trunks cross is closed, as in the 2015 signal-cabin fire. Reopen it early from the Levers tab if you can.', t0: 6 * 60 },
+  { id: 'festival', name: 'Festival rush', desc: '35% more passenger trains and 180% passenger demand, as before Diwali and Chhath. Crowding stretches every halt.', cfg: { clone: 35, demand: 1.8 } },
+  { id: 'freight', name: 'Freight surge', desc: 'Goods traffic at three times normal. Compare corridors that have a DFC beside them with those that do not.', cfg: { freight: 3 } },
+  { id: 'meltdown', name: 'Everything at once', desc: 'Double the passenger timetable, 200% demand, triple freight, bad-day disruptions. See what gives first, then try to fix it.', cfg: { clone: 100, demand: 2, freight: 3, disrupt: 2 } },
+  { id: 'wdfc50', name: '50-coach special via the Western DFC', desc: 'A 1.2 km passenger special from Mumbai to Delhi on the freight corridor. The Planner tab shows the route, the constraints and the satellite terminals.', t0: 6 * 60 }
+];
+$('scenario').innerHTML = SCEN.map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('');
+function applyScenario(id) {
+  const sc = SCEN.find(s => s.id === id) || SCEN[0]; ui.scen = sc.id; $('scenario').value = sc.id;
+  Object.assign(sim.cfg, { demand: 1, freight: 1, clone: 0, disrupt: 1, fog: false }, sc.cfg || {});
+  I.reset({ t0: sc.t0 }); ui.sel = null; ui.follow = 0; ui.followDef = null; ui.plan = null; ui.zoneFocus = -1; tRender = sim.t; acc = 0;
+  const b = $('banner'); b.hidden = !sc.desc; b.innerHTML = sc.desc ? '<b>' + esc(sc.name) + '</b> · ' + esc(sc.desc) + ' <button class="btn sm" data-act="hide-banner" style="margin-left:6px">Hide</button>' : '';
+  renderPlanner();
+  if (sc.id === 'itarsi') { const n = S.code.indexOf('ET'); I.addIncident({ type: 'block', edges: I.nodeEdges(n), start: 8 * 60, until: 14 * 60, label: 'Itarsi Jn closed: signal cabin fire (6 h)', short: 'closure' }); fit(); flyTo(X[n], Y[n], kFit.v * 3.2); }
+  else if (sc.id === 'fog') { fit(); flyTo(80.5, I.mercY(27), kFit.v * 2.2); ui.trainMode = 'delay'; $('trainMode').value = 'delay'; }
+  else if (sc.id === 'wdfc50') { setTab('planner'); applyPreset(PRESETS[0]); addPlan(); }
+  else fit();
+  bucketsDirty = baseDirty = true; renderLegend(); renderKpis(); renderClock(); if (sc.id !== 'wdfc50') setTab(ui.tab === 'guide' ? 'guide' : ui.tab); renderLevers();
+}
+$('scenario').onchange = e => applyScenario(e.target.value);
+$('btnReset').onclick = () => applyScenario(ui.scen);
+$('btnPlay').onclick = () => { ui.running = !ui.running; $('btnPlay').textContent = ui.running ? 'Pause' : 'Run'; };
+$('speedSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.rate = +b.dataset.r; for (const x of $('speedSeg').children) x.setAttribute('aria-pressed', x === b); });
+
+// ------------------------------------------------------------------ master index
+const ASOF = D.meta.asof === '2016' ? 'c. 2016' : 'NTES, ' + D.meta.feed;
+const IDX = [
+  ['India outline and states', 'Survey of India depiction, from datameet/maps', 'Real'], ['Stations (' + num(D.meta.n_ir) + ')', 'NTES station coordinates as published in the community GTFS feed; a few from datameet (2016)', 'Real, ' + ASOF],
+  ['Track alignment', 'Straight links between consecutive timing points of real trains', 'Derived'], ['Timetable (' + num(I.defs.length) + ' trains)', 'Trains running on ' + D.meta.asof + ' in the NTES snapshot of ' + D.meta.feed + ' (community GTFS feed; specials only if still running). Passing stations from NTES working timetables of Nov 2025', 'Real, ' + ASOF],
+  ['Days of running', 'NTES days of running from the origin station', 'Real'], ['Single, double, multiple line', 'Opposing trains timetabled in one block means double line; the busiest runs get 3 or 4', 'Inferred'],
+  ['Signalling', 'Trains timetabled closer than one block apart means automatic or intermediate block', 'Inferred'], ['Speed limits', 'By route class: Rajdhani routes 130, trunk 110, others 100 or 80', 'Inferred'],
+  ['Station lines', 'Peak number of trains timetabled to stand there together, plus a margin', 'Inferred'], ['Zones', 'Station records, spread along the line where blank', 'Real, gaps filled'],
+  ['Western and Eastern DFC', 'Schematic alignment beside the parallel main line; junctions from DFCCIL material', 'Schematic'], ['Freight trains', '25 illustrative commodity flows; no public freight timetable exists', 'Modelled'],
+  ['People on board', 'Coaches × seats × load factor by train type', 'Modelled'], ['Electrification', 'Not mapped per section; the broad-gauge network is about 99% on 25 kV AC', 'Assumed'],
+  ['Suburban trains', 'Kolkata, Chennai, Hyderabad and Delhi locals as listed in NTES; NTES lists only about 440 Mumbai locals, a fraction of the real service', 'Real, Mumbai partial']
+];
+$('idxTable').querySelector('tbody').innerHTML = IDX.map(r => '<tr><td>' + esc(r[0]) + '</td><td style="text-align:left;font-family:var(--f-ui);white-space:normal">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('');
+$('idxNote').textContent = 'Summary: ' + num(D.meta.n_ir) + ' stations, ' + num(E) + ' block sections, about ' + num(Array.from(elen).reduce((a, b, i) => a + (ekind[i] === 0 ? b : 0), 0)) + ' route-km of Indian Railways plus both freight corridors, ' + num(I.defs.length) + ' timetabled trains and ' + I.fdefs.length + ' freight paths. OpenStreetMap does hold individual tracks, turnouts and electrification for much of India; this build could not download it, so track-level detail is inferred from the timetable instead.';
+
+// ------------------------------------------------------------------ main loop
+let acc = 0, lastTs = 0, lastUi = 0, lastSlow = 0;
+function frame(ts) {
+  requestAnimationFrame(frame); frameNo++;
+  if (!W) { resize(); if (!W) return; }
+  const dtReal = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  if (ui.running) { acc += dtReal * ui.rate; let n = 0; while (acc >= sim.dt && n < 400) { I.step(); acc -= sim.dt; n++; } if (n >= 400) acc = 0; }
+  tRender = sim.t + (ui.running ? acc : 0);
+  if (ui.followDef) { for (const b of sim.B) for (const tr of b) if (tr.def === ui.followDef && !tr.dead) { ui.sel = { type: 'train', id: tr.id }; ui.follow = tr.id; ui.followDef = null; view.k = Math.max(view.k, kFit.v * 4); if (ui.tab === 'inspect') renderInspect(true); break; } }
+  if (ui.follow) { const tr = I.findTrain(ui.follow); if (tr) { trainPos(tr, tRender); const dx = pos[0] - view.x, dy = pos[1] - view.y; if (Math.abs(dx) + Math.abs(dy) > 0.5 / view.k) { view.x += dx * 0.2; view.y += dy * 0.2; baseDirty = true; } } else ui.follow = 0; }
+  if (ui.lineMode === 'live' && frameNo % 45 === 0) bucketsDirty = baseDirty = true;
+  if (baseDirty) drawBase();
+  drawLive();
+  if (ts - lastUi > 400) { lastUi = ts; renderClock(); renderKpis(); if (ui.tab === 'inspect' && ui.sel && !document.activeElement.matches('#tab-inspect select')) renderInspect(false); }
+  if (ts - lastSlow > 1500) { lastSlow = ts; if (ui.tab === 'desk') renderDesk(); if (ui.tab === 'levers') renderLevers(); if (sim.incidents.length || sim.pending.length || ui.lineMode === 'util') baseDirty = true; }
+}
+function start() {
+  readTokens(); resize(); renderPlanner(); renderLegend();
+  applyScenario('normal'); setTab('desk'); $('loading').hidden = true;
+  new ResizeObserver(() => resize()).observe(wrap);
+  const retheme = () => { readTokens(); bucketsDirty = baseDirty = true; renderLegend(); renderDesk(); };
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { baseDirty = true; });
+  if (window.matchMedia('(max-width: 860px)').matches) $('layersBox').open = false;
+  requestAnimationFrame(frame);
+}
+window.IRCUI = { ui, view, select, applyScenario, setTab, fit };
+start();
+})();
+</script>
+</body>
+</html>

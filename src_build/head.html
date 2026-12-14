@@ -1,0 +1,238 @@
+<title>IndiaRailCOO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a one-screen control desk. Clock and transport on top, KPI strip, then the map with the working panel beside it.
+   Motif: the yellow-and-black station name board. Yellow is only ever a fill behind black text. */
+:root{
+  --bg:#ECEFEA; --panel:#FAFBF8; --panel2:#F1F3EE; --ink:#15202B; --muted:#55626E; --line:#D3D9D1;
+  --sea:#D5E1E8; --land:#F7F6F0; --coast:#9FB0BA; --stateline:#C3C8BC; --statelabel:#8A9488;
+  --rail:#27333F; --rail-dim:#8D98A2; --board:#F6C400; --board-ink:#141414; --accent:#0B5CAD; --accent-ink:#FFFFFF;
+  --good:#16794F; --warn:#A8690A; --bad:#C23420; --wdfc:#C2410C; --edfc:#6D28D9;
+  --t-prem:#D1345B; --t-exp:#1D6FD6; --t-pas:#0B8F6C; --t-sub:#008FB0; --t-frt:#7A5200; --t-spl:#7B2FF7;
+  --d0:#0B8F6C; --d1:#C99700; --d2:#E0701A; --d3:#C23420;
+  --u0:#7FB7C9; --u1:#3F8FA8; --u2:#C99700; --u3:#E0701A; --u4:#B3201A;
+  --v0:#B9A7E8; --v1:#8F7AD6; --v2:#5E6FD0; --v3:#2F7DC4; --v4:#0E8FA0; --v5:#0B7A4B;
+  --shadow:0 1px 2px rgba(20,30,40,.08),0 6px 20px rgba(20,30,40,.08);
+  --f-ui:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif; --f-disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0B1118; --panel:#121A23; --panel2:#18222D; --ink:#E7EDF2; --muted:#94A2AE; --line:#273441;
+  --sea:#070B10; --land:#1A2430; --coast:#465868; --stateline:#2C3A47; --statelabel:#5D6C79;
+  --rail:#C4CFD9; --rail-dim:#63717E; --board:#F6C400; --board-ink:#141414; --accent:#6CB4FF; --accent-ink:#06121E;
+  --good:#3CCB95; --warn:#F0B429; --bad:#FF6B5B; --wdfc:#FF8A4C; --edfc:#B197FC;
+  --t-prem:#FF6B8B; --t-exp:#6CB4FF; --t-pas:#4ADE9F; --t-sub:#5FE0F5; --t-frt:#F2B84B; --t-spl:#C9A6FF;
+  --d0:#4ADE9F; --d1:#F0D24A; --d2:#FF9A4A; --d3:#FF6B5B;
+  --u0:#2E5E70; --u1:#4F9DB8; --u2:#F0D24A; --u3:#FF9A4A; --u4:#FF5A4A;
+  --v0:#6B5CA8; --v1:#8F7AD6; --v2:#7C8CF0; --v3:#5AA9F0; --v4:#3CC9D8; --v5:#4ADE9F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0B1118; --panel:#121A23; --panel2:#18222D; --ink:#E7EDF2; --muted:#94A2AE; --line:#273441;
+  --sea:#070B10; --land:#1A2430; --coast:#465868; --stateline:#2C3A47; --statelabel:#5D6C79;
+  --rail:#C4CFD9; --rail-dim:#63717E; --board:#F6C400; --board-ink:#141414; --accent:#6CB4FF; --accent-ink:#06121E;
+  --good:#3CCB95; --warn:#F0B429; --bad:#FF6B5B; --wdfc:#FF8A4C; --edfc:#B197FC;
+  --t-prem:#FF6B8B; --t-exp:#6CB4FF; --t-pas:#4ADE9F; --t-sub:#5FE0F5; --t-frt:#F2B84B; --t-spl:#C9A6FF;
+  --d0:#4ADE9F; --d1:#F0D24A; --d2:#FF9A4A; --d3:#FF6B5B;
+  --u0:#2E5E70; --u1:#4F9DB8; --u2:#F0D24A; --u3:#FF9A4A; --u4:#FF5A4A;
+  --v0:#6B5CA8; --v1:#8F7AD6; --v2:#7C8CF0; --v3:#5AA9F0; --v4:#3CC9D8; --v5:#4ADE9F;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.board{background:var(--board);color:var(--board-ink);font-family:var(--f-disp);font-weight:700;font-size:22px;letter-spacing:.02em;padding:2px 12px 3px;border:2px solid var(--board-ink);border-radius:3px;white-space:nowrap}
+.brand .tag{color:var(--muted);font-size:12.5px;min-width:0}
+.clock{display:flex;align-items:baseline;gap:8px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.clock span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.clock b{font-size:22px;font-weight:600}
+.transport{display:flex;align-items:center;gap:8px}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:74px}
+.btn.accent{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 10px;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--board);color:var(--board-ink);font-weight:600}
+.fld{display:flex;align-items:center;gap:6px}
+.fld>span{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;color:var(--muted);font-weight:600}
+select,input[type=text],input[type=number],input[type=time],input[type=search]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px 8px;min-width:0}
+.kpi .l{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:21px;font-weight:600;line-height:1.15}
+.kpi .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.good .v{color:var(--good)} .kpi.warn .v{color:var(--warn)} .kpi.bad .v{color:var(--bad)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:12px;min-height:0}
+.mapwrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea);min-height:320px;touch-action:none}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cLive{cursor:grab} #cLive.drag{cursor:grabbing}
+.float{position:absolute;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);font-size:12.5px}
+.mapctl{top:10px;left:10px;width:214px;max-width:calc(100% - 70px)}
+.mapctl summary{cursor:pointer;padding:6px 10px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:13px;list-style:none;display:flex;justify-content:space-between}
+.mapctl summary::after{content:'▾';color:var(--muted)} .mapctl details:not([open]) summary::after{content:'▸'}
+.mapctl .in{padding:2px 10px 10px;display:grid;gap:7px}
+.mapctl label.row{display:grid;gap:2px} .mapctl label.row>span{color:var(--muted);font-size:11.5px}
+.mapctl select,.mapctl input[type=search]{width:100%;padding:4px 6px}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer} .chk input{accent-color:var(--accent);margin:0}
+.chks{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.zoom{top:10px;right:10px;display:grid;overflow:hidden}
+.zoom button{border:0;background:none;width:34px;height:32px;cursor:pointer;font-size:17px;border-top:1px solid var(--line)} .zoom button:first-child{border-top:0}
+.legend{left:10px;bottom:26px;max-width:min(300px,calc(100% - 20px));max-height:52%;overflow:auto}
+.legend summary{cursor:pointer;padding:6px 10px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:13px;list-style:none;display:flex;justify-content:space-between;gap:14px}
+.legend summary::after{content:'▾';color:var(--muted)} .legend details:not([open]) summary::after{content:'▸'}
+.legend .lgin{padding:0 10px 8px}
+.legend h4{margin:0 0 5px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;font-weight:600;color:var(--muted)}
+.legend .it{display:flex;align-items:center;gap:7px;padding:1.5px 0;white-space:nowrap}
+.legend .it.clk{cursor:pointer} .legend .it.off{opacity:.35}
+.legend .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.sw{flex:none;width:26px;height:0;border-top:3px solid var(--rail)} .sw.dot{width:10px;height:10px;border:0;border-radius:50%} .sw.sq{width:9px;height:9px;border:0} .sw.dia{width:9px;height:9px;border:0;transform:rotate(45deg)}
+.legend hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.tip{pointer-events:none;padding:4px 8px;font-size:12.5px;white-space:nowrap;z-index:5}
+.banner{left:50%;transform:translateX(-50%);top:10px;padding:6px 12px;max-width:min(520px,calc(100% - 300px));text-align:center}
+.banner b{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em}
+.attrib{position:absolute;right:6px;bottom:4px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);background:color-mix(in srgb,var(--land) 80%,transparent);padding:1px 6px;border-radius:4px;max-width:calc(100% - 12px)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-disp);font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px 8px;cursor:pointer;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--board)}
+.tab{overflow:auto;padding:12px 14px 18px;min-height:0;display:grid;gap:14px;align-content:start}
+.tab h3{margin:0 0 6px;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.07em;font-size:13.5px;font-weight:600;color:var(--muted)}
+.tab p{margin:0}
+.muted{color:var(--muted)} .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;padding:3px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:3px 5px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12px}
+table.t th:first-child,table.t td:first-child{text-align:left;font-family:var(--f-ui);font-size:12.5px}
+table.t tr.clk{cursor:pointer} table.t tr.clk:hover td{background:var(--panel2)} table.t tr.on td{background:var(--panel2);font-weight:600}
+.zdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.pill{display:inline-block;padding:0 7px;border-radius:9px;font-size:11.5px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)} .pill.n{color:var(--muted)}
+.list{display:grid;gap:0}
+.li{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.li.clk{cursor:pointer} .li.clk:hover{background:var(--panel2)}
+.li .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .r{flex:none;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.log .li{font-size:12.5px;white-space:normal} .log .li .g{white-space:normal} .log .bad{color:var(--bad)} .log .good{color:var(--good)}
+.sboard{background:var(--board);color:var(--board-ink);border:2px solid var(--board-ink);border-radius:4px;padding:6px 12px 7px;text-align:center}
+.sboard .n{font-family:var(--f-disp);font-weight:700;font-size:24px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+.sboard .c{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em}
+.head{display:grid;gap:2px} .head .n{font-family:var(--f-disp);font-weight:700;font-size:21px;line-height:1.15;text-wrap:balance} .head .c{color:var(--muted);font-size:12.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;align-items:center}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12.5px;min-width:0}
+.stepper{display:inline-flex;align-items:center;gap:6px} .stepper button{width:24px;height:24px;border:1px solid var(--line);background:var(--panel2);border-radius:5px;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.acts .lab{flex-basis:100%;font-size:12.5px;color:var(--muted)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.form label{display:grid;gap:2px;min-width:0;position:relative} .form label>span{font-size:11.5px;color:var(--muted)} .form .w2{grid-column:1/-1}
+.form input,.form select{width:100%}
+.ac{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin-top:2px;overflow:hidden}
+.ac div{padding:5px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12.5px} .ac div:hover,.ac div.hi{background:var(--panel2)} .ac small{color:var(--muted);font-family:var(--f-mono)}
+.chips{display:flex;flex-wrap:wrap;gap:6px} .chip{border:1px dashed var(--muted);background:none;border-radius:14px;padding:3px 10px;font-size:12.5px;cursor:pointer;text-align:left} .chip:hover{border-style:solid}
+.slider{display:grid;gap:2px} .slider .top{display:flex;justify-content:space-between;font-size:13px} .slider input{width:100%;accent-color:var(--accent)} .slider small{color:var(--muted)}
+.strip{display:flex;height:16px;border-radius:4px;overflow:hidden;border:1px solid var(--line)} .strip i{display:block;min-width:3px}
+.chk-l{display:grid;gap:8px} .ck{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px} .ck .ic{font-family:var(--f-mono);font-weight:700;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid currentColor}
+.ck.ok .ic{color:var(--good)} .ck.warn .ic{color:var(--warn)} .ck.bad .ic{color:var(--bad)} .ck b{display:block}
+.spark{width:100%;height:84px;display:block}
+.note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.guide{font-size:13.5px;max-width:65ch} .guide ol,.guide ul{margin:0;padding-left:20px;display:grid;gap:8px} .guide b{font-weight:600} .guide .try{display:block;color:var(--muted);font-size:12.5px}
+.progress{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;border:1px solid var(--line)} .progress i{display:block;height:100%;background:var(--accent)}
+.toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);padding:6px 12px;z-index:6;max-width:calc(100% - 24px)}
+@media (max-width:1180px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} .work{grid-template-columns:minmax(0,1fr) 360px} .brand .tag{display:none} }
+@media (max-width:860px){
+  html,body{height:auto} .app{height:auto;grid-template-rows:none}
+  .work{grid-template-columns:minmax(0,1fr)} .mapwrap{height:68vh;min-height:380px} .panel{min-height:420px} .tab{max-height:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .banner{max-width:calc(100% - 24px);top:auto;bottom:60px} .legend{max-height:34%;font-size:12px}
+  .clock b{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto} }
+</style>
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand"><span class="board">IndiaRailCOO</span><span class="tag">Section-level traffic desk for the Indian Railways network</span></div>
+    <div class="clock"><span id="clkDay">Mon · Day 1</span><b id="clkTime">06:00</b></div>
+    <div class="transport">
+      <button class="btn primary" id="btnPlay">Pause</button>
+      <div class="seg" id="speedSeg" role="group" aria-label="Simulated minutes per second">
+        <button data-r="1" aria-pressed="false" title="1 simulated minute per second">1×</button><button data-r="5" aria-pressed="true" title="5 simulated minutes per second">5×</button><button data-r="20" aria-pressed="false" title="20 simulated minutes per second">20×</button><button data-r="90" aria-pressed="false" title="90 simulated minutes per second">90×</button>
+      </div>
+    </div>
+    <label class="fld"><span>Scenario</span><select id="scenario"></select></label>
+    <button class="btn" id="btnReset" title="Restart the current scenario">Restart</button>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Network indicators"></section>
+  <main class="work">
+    <div class="mapwrap" id="mapwrap">
+      <canvas id="cBase"></canvas>
+      <canvas id="cLive" tabindex="0" aria-label="Map of the Indian railway network. Drag to pan, scroll or pinch to zoom, click a train, station or section to inspect it."></canvas>
+      <div class="load" id="loading">Laying track…</div>
+      <div class="float mapctl" id="mapctl">
+        <details open id="layersBox"><summary>Map layers</summary>
+          <div class="in">
+            <label class="row" style="position:relative"><span>Find a station or train</span><input type="search" id="mapSearch" placeholder="e.g. Itarsi, NDLS, 12951" autocomplete="off"></label>
+            <label class="row"><span>Colour lines by</span><select id="lineMode">
+              <option value="tracks">Line type (single, double, multi)</option><option value="zone">Railway zone</option><option value="util">Planned load vs capacity</option><option value="live">Live congestion</option><option value="speed">Speed limit</option><option value="sig">Signalling</option></select></label>
+            <label class="row"><span>Colour trains by</span><select id="trainMode"><option value="type">Service type</option><option value="delay">Delay</option></select></label>
+            <div class="chks">
+              <label class="chk"><input type="checkbox" id="lyPax" checked>Passenger</label>
+              <label class="chk"><input type="checkbox" id="lyFrt" checked>Freight</label>
+              <label class="chk"><input type="checkbox" id="lyStn" checked>Stations</label>
+              <label class="chk"><input type="checkbox" id="lyLab" checked>Labels</label>
+              <label class="chk"><input type="checkbox" id="lyDfc" checked>DFCs</label>
+              <label class="chk"><input type="checkbox" id="lyState" checked>States</label>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="float zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show all of India" title="Show all of India">⤢</button></div>
+      <div class="float banner" id="banner" hidden></div>
+      <div class="float legend" id="legend"></div>
+      <div class="float tip" id="tip" hidden></div>
+      <div class="float toast" id="toast" hidden></div>
+      <div class="attrib">Boundaries as depicted by the Survey of India · Timetable: NTES via community GTFS (github.com/Neo2308/indianrailways-gtfs) · Map data: datameet</div>
+    </div>
+    <aside class="panel">
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="desk" aria-selected="true">Desk</button><button role="tab" data-tab="inspect" aria-selected="false">Inspect</button><button role="tab" data-tab="levers" aria-selected="false">Levers</button><button role="tab" data-tab="planner" aria-selected="false">Planner</button><button role="tab" data-tab="guide" aria-selected="false">Playbook</button>
+      </div>
+      <section class="tab" id="tab-desk"></section>
+      <section class="tab" id="tab-inspect" hidden></section>
+      <section class="tab" id="tab-levers" hidden></section>
+      <section class="tab" id="tab-planner" hidden></section>
+      <section class="tab" id="tab-guide" hidden>
+        <div class="guide">
+          <h3>What you are running</h3>
+          <p>Every dot is a train following the published timetable, block section by block section. A section holds only as many trains as its tracks and signalling allow, a station only as many as it has lines, and a faster train stuck behind a slower one waits until the slower one can be looped. Delays therefore spread the way they do on the real network.</p>
+        </div>
+        <div class="guide">
+          <h3>The chief operating officer's playbook</h3>
+          <ol>
+            <li><b>Separate trains by speed, not by importance.</b> A 60 km/h goods train and a 130 km/h Rajdhani on one track consume several paths between them. That is the whole case for the Dedicated Freight Corridors. <span class="try">Try it: switch off the DFC layer mentally by setting Freight to 300% and watch the Delhi–Howrah and Delhi–Mumbai trunks.</span></li>
+            <li><b>Keep trunk sections isolated.</b> A junction where routes cross on the level couples every line that meets there. Hold trains short of a blocked junction, on loops, instead of letting them queue into it. <span class="try">Try it: run the Itarsi scenario; north–south and east–west traffic seize together.</span></li>
+            <li><b>Respect zone boundaries.</b> Each zone controls its own sections and hands trains over at interchange points (diamonds in the Zone view). A zone that pushes late trains across the boundary exports its problem; regulate at origin and hand over on time. <span class="try">Try it: colour lines by zone, click a zone in the table and compare its on-time figure with its neighbours.</span></li>
+            <li><b>Single line is a different railway.</b> Capacity is set by the longest block between crossing loops. Doubling the worst block does little; double the whole run between junctions. <span class="try">Try it: select a single-line section above 90% load, choose Whole section, add a track.</span></li>
+            <li><b>Signalling is the cheapest capacity.</b> Automatic block lets several trains follow each other between stations. It can nearly double throughput without laying track.</li>
+            <li><b>Terminals choke before lines do.</b> A platform is occupied far longer by a terminating train than by a through one. Push starts and ends out to satellite terminals and keep the central station for through traffic.</li>
+            <li><b>Slack is a tool.</b> The timetable has recovery time before major stations. A late train uses it; an on-time train arrives early and waits. More trains on the same track eat the slack first, then the punctuality.</li>
+            <li><b>Crowding costs minutes.</b> Above 100% load every halt takes longer. Passenger demand at 180% delays trains even on empty track.</li>
+            <li><b>When it goes wrong, shed load early.</b> Regulate freight first, then short-terminate, then cancel. A network at 110% never recovers by itself.</li>
+          </ol>
+        </div>
+        <div class="guide">
+          <h3>Master index: what is real, inferred or modelled</h3>
+          <div style="overflow-x:auto"><table class="t" id="idxTable"><thead><tr><th>Layer</th><th style="text-align:left">Basis</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+          <p class="note" style="margin-top:8px" id="idxNote"></p>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
